@@ -138,7 +138,7 @@ MUTATIONS = [
     ("frames.joint_axis", lambda r: _set(r, "model/joint[@name='openarm_left_joint2']/axis/xyz", "0 0 1")),
     ("frames.position", lambda r: _shift_pose(r, "model/joint[@name='openarm_left_joint4']/pose", dz=1e-5)),
     ("mimic.polycoef", lambda r: _set(r, "model/joint[@name='openarm_left_finger_joint2']/axis/mimic/multiplier", "0.9")),
-    ("geometry.size", lambda r: _set(r, "model/link[@name='left_wheel_link']/collision/geometry/cylinder/radius", "0.098")),
+    ("geometry.size", lambda r: _scale(r, "model/link[@name='left_wheel_link']/collision/geometry/cylinder/radius", 0.98)),
     ("geometry.mesh_scale", _mesh_scale),
     ("topology.joint_type", lambda r: r.find("model/joint[@name='lift_joint']").set("type", "revolute")),
 ]

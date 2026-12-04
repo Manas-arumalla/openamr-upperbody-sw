@@ -128,6 +128,39 @@ every joint axis and anchor, camera frames, visual and collision geometry. 2922 
 Ten mutation tests change one value each in the compiled model and must fail. The parity reference (the URDF forward kinematics) is
 itself checked against pinocchio's frame placements.
 
+### Gazebo: the model sdformat makes of the expansion
+
+Gazebo never reads the URDF itself: gz-sim passes the robot description to sdformat, which converts it to SDF. The Gazebo parity
+(`simulation/openamr_sim/gazebo_parity.py`, `simulation/tests/test_gazebo_parity.py`) runs that conversion with the Python bindings of
+sdformat 14 (`ros-jazzy-sdformat-vendor`, the library gz-sim 8 links) and compares the SDF with the expansion, with the same tolerances
+and the same report as the MuJoCo parity. Declared differences: sdformat lumps fixed joints (67 URDF links become 22 SDF links; the
+reference values are the lumped masses, centres of mass and inertias computed from the URDF with the parallel axis theorem), and a
+continuous joint becomes a revolute joint with infinite limits.
+
+Checked for bp000 and bp050: topology after lumping, joint types, parents and children, position, effort and velocity limits, damping,
+friction, mimic, link and joint frames and joint axes at the zero configuration, lumped inertials and the total mass, every collision and
+visual (type, size, mesh file and scale, position, rotation), the friction of the `<gazebo>` tags on the collisions of their link, and
+the DiffDrive wheel separation and radius against the wheel joints and the wheel collision. 957 checks per configuration: the 937
+structural checks pass, the 20 friction checks fail (below). Thirteen mutation tests change one value each in the SDF text and must fail, and the unchanged SDF text passes.
+
+Friction does not reach Gazebo at the platform pin `8e7a454` (a strict xfail with the measurement): every robot collision gets
+sdformat's default friction (mu = mu2 = 1, slip 0), because the expansion states friction as `<surface>` blocks, which sdformat copies
+under `<link>` where gz-sim never reads them. platform-sw #135 (`0741778`) writes wheel and castor friction as `mu1`/`mu2` tags; with
+that commit the drive wheel and castor values arrive (positive control in the tests). base_link's block (mu 0.2) is still a `<surface>`
+on platform-sw main `d60edbd`. The MuJoCo model already takes its friction from #135, so until the pin moves Gazebo and MuJoCo differ
+in friction.
+
+A Gazebo pass says Gazebo was given the stated numbers, not how its physics engine uses them (the benchmark scenarios compare behaviour).
+
+Control interfaces: the joints Gazebo commands (ros2_control command interfaces and the DiffDrive wheels) are the joints MuJoCo actuates,
+with the same kind of command (position for the arms, grippers and lift, velocity for the wheels); a test with one interface changed
+must fail. The control law differs on purpose: Gazebo's position interface is an ideal servo, MuJoCo's position actuator is the real
+driver's MIT law (table "What each backend models").
+
+One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
+(and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
+without evidence is BLOCKED; Isaac is BLOCKED until a GPU machine has written the USD.
+
 ## Physics checks (MuJoCo only)
 
 Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
@@ -269,3 +302,5 @@ For CI, set the repository variable `ISAAC_GPU_RUNNER` to a GPU runner label; th
   friction are unknown and not applied.
 - Self collision is off, as in Gazebo. Arm to arm and arm to body contact is not simulated.
 - The anisotropic drive wheel friction of #135 cannot be represented; one coefficient (1.5) is used.
+- Gazebo parity reads the SDF sdformat produces, not gz-sim's entity components or the physics engine: an SDF value that
+  gz-physics ignores is not detected. Contact stiffness and damping (`kp`, `kd`) are not compared.

@@ -5,6 +5,21 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Added (4 Dec 2026; Gazebo parity: the model sdformat makes of the expansion)
+
+Base: the branch of pull request 69 at `4270e53`. Simulation only: no change to kinematics, masses, limits or friction.
+
+- **Gazebo parity.** `simulation/openamr_sim/gazebo_parity.py` converts the expansion with sdformat 14, as gz-sim does, and checks
+  topology after fixed-joint lumping, joint limits and dynamics, mimic, frames, lumped inertials, geometry, the friction of the
+  `<gazebo>` tags and the DiffDrive parameters against the expansion. `simulation/tests/test_gazebo_parity.py`: bp000 and bp050, 13
+  mutation tests, a round-trip test, and a positive control of the friction check at platform-sw `0741778`. The joints Gazebo commands
+  are the joints MuJoCo actuates, with the same kind of command (with a test that a changed interface fails).
+- **One parity table.** `simulation/tools/parity_report.py` prints Gazebo, MuJoCo and Isaac parity per parameter class from the test
+  evidence; Isaac is BLOCKED without a USD.
+- **Finding, not fixed here:** at the platform pin `8e7a454` no stated friction reaches Gazebo (default mu = mu2 = 1 on every robot
+  collision); strict xfail with the measurement. platform-sw #135 fixes the wheels and castors; base_link's `<surface>` is still on main.
+- `simulators.yml` installs `ros-jazzy-sdformat-vendor` and records its version.
+
 ### Added (15 Nov 2026; MuJoCo and Isaac Sim representations of the combined model, issue #58)
 
 Base: main `b15bcb6`, stacked on pull request 66 (head `5adeba3`, not merged). Inputs: the digital-twin lock of audits

@@ -47,6 +47,13 @@ jobs:
           path: ws/src/openamr-upperbody-sw
           persist-credentials: false
 
+      # sdformat 14 converts the URDF for gz-sim; the Gazebo parity tests run the same conversion (Python bindings).
+      - name: sdformat for the Gazebo parity
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ros-jazzy-sdformat-vendor
+          dpkg-query -W -f='${Package} ${Version}\n' ros-jazzy-sdformat-vendor | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Read the pins
         id: pins
         run: |

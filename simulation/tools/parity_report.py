@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: MIT
 """One parity table for Gazebo, MuJoCo and Isaac Sim from the evidence the tests write.
 
-  SIM_EVIDENCE_DIR=evidence python3 -m pytest simulation/tests/test_gazebo_parity.py simulation/tests/test_mujoco_parity.py
+  SIM_EVIDENCE_DIR=evidence python3 -m pytest simulation/tests/test_gazebo_parity.py simulation/tests/test_mujoco_parity.py \
+      simulation/tests/test_gripper_convention.py
   python3 simulation/tools/parity_report.py --evidence evidence [--usd-report bp000=usd_bp000.json] [--out parity.md]
 
-Reads parity_gazebo_<config>.json and parity_mujoco_<config>.json (written by the parity tests) and, per configuration, the --json
-output of check_usd.py. A backend without evidence is BLOCKED, never a pass: Isaac is BLOCKED until a GPU machine has written the USD.
+Reads parity_gazebo_<config>.json and parity_mujoco_<config>.json (written by the parity tests), adds the gripper convention checks of
+gripper_convention_<config>.json (test_gripper_convention.py) to those two backends, and, per configuration, the --json output of
+check_usd.py. A backend without evidence is BLOCKED, never a pass: Isaac is BLOCKED until a GPU machine has written the USD.
 Rows group parameters by their first name part (topology, limits, dynamics, mimic, inertial, frames, geometry, surface, plugin,
-actuators). Each cell: checks, failures, largest error. A parameter class a backend does not have is "n/a".
+actuators, gripper). Each cell: checks, failures, largest error. A parameter class a backend does not have is "n/a".
 """
 import argparse
 import json
@@ -23,6 +25,15 @@ def load(evidence, usd_reports):
     for f in sorted(pathlib.Path(evidence).glob("parity_*_*.json")):
         _, backend, config = f.stem.split("_", 2)
         data.setdefault(config, {})[backend] = json.loads(f.read_text())["summary"]
+    for f in sorted(pathlib.Path(evidence).glob("gripper_convention_*.json")):
+        config = f.stem.split("_", 2)[2]
+        for backend, result in json.loads(f.read_text()).items():
+            summary = data.get(config, {}).get(backend)
+            if summary is None or "summary" not in result:  # no parity evidence for this backend: it stays BLOCKED
+                continue
+            summary["checks"] += result["summary"]["checks"]
+            summary["failures"] += result["summary"]["failures"]
+            summary["by_parameter"].update(result["summary"]["by_parameter"])
     for item in usd_reports:
         config, path = item.split("=", 1)
         data.setdefault(config, {})["isaac"] = json.loads(pathlib.Path(path).read_text())["summary"]

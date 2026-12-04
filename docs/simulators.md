@@ -157,6 +157,26 @@ with the same kind of command (position for the arms, grippers and lift, velocit
 must fail. The control law differs on purpose: Gazebo's position interface is an ideal servo, MuJoCo's position actuator is the real
 driver's MIT law (table "What each backend models").
 
+### Gripper convention in each simulator
+
+Closed is 0 on both hands and open is each hand's own far limit (+0.7854 rad left, -0.7854 rad right), finger_joint2 following
+finger_joint1 (ADR-009 point 5, test M05). `simulation/openamr_sim/gripper_convention.py` ties the names to where the fingers are, in
+the model each simulator loads: the fingertip gap (smallest distance between the distal thirds of the two finger collision meshes, in
+the hand frame) with finger_joint1 at each end of its range, in the URDF, the compiled MuJoCo model and the SDF sdformat makes for Gazebo.
+`simulation/tests/test_gripper_convention.py`, bp000 and bp050 alike:
+
+| | URDF (reference) | Gazebo (SDF) | MuJoCo |
+|---|---|---|---|
+| finger_joint1 range | left [0, 0.7854], right [-0.7854, 0] | same | same; actuator control range the same |
+| gap at closed / open | 0.0825 mm / 133.093 mm | difference 0 m | difference 6.7e-9 m (float32 mesh vertices) |
+| commanded from `L1175_home`, 3 s | | | open: 0.7764 rad, 132.2 mm; closed: 0.0000 rad, 0.08 mm |
+
+The commanded open stops 9 mrad short of the limit: the gripper kp (5 N m/rad) holds 0.045 N m, the weight of both fingers in that pose.
+Negative controls: a range with one sign for both hands, a flipped finger axis (open gap 5.2 mm instead of 133 mm, in Gazebo and in
+MuJoCo) and a changed MuJoCo range each fail. One number sent to both hands raises nothing in MuJoCo: the right control range clamps
++0.7854 to 0 and the right hand stays closed, so only the gap shows it. Isaac: the URDF the import job reads gives the same ranges and
+gaps; the USD is BLOCKED without a GPU.
+
 One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
 (and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
 without evidence is BLOCKED; Isaac is BLOCKED until a GPU machine has written the USD.

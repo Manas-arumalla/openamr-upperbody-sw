@@ -18,6 +18,10 @@ Base: the branch of pull request 69 at `4270e53`. Simulation only: no change to 
   evidence; Isaac is BLOCKED without a USD.
 - **Finding, not fixed here:** at the platform pin `8e7a454` no stated friction reaches Gazebo (default mu = mu2 = 1 on every robot
   collision); strict xfail with the measurement. platform-sw #135 fixes the wheels and castors; base_link's `<surface>` is still on main.
+- **Gripper convention in each simulator.** `simulation/openamr_sim/gripper_convention.py` and `simulation/tests/test_gripper_convention.py`:
+  finger ranges, closed 0 and open at each hand's far limit, and the fingertip gap at both ends, in the URDF, MuJoCo and Gazebo (the
+  parity item "gripper convention" of plan r5); MuJoCo commands open and close each hand; four negative controls. The checks join the
+  Gazebo and MuJoCo columns of the parity table.
 - `simulators.yml` installs `ros-jazzy-sdformat-vendor` and records its version.
 
 ### Added (15 Nov 2026; MuJoCo and Isaac Sim representations of the combined model, issue #58)

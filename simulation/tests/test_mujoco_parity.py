@@ -68,7 +68,9 @@ MUTATIONS = [
     ("mimic.polycoef", lambda m: m.eq_data.__setitem__((m.equality("openarm_left_finger_joint2_mimic").id, 1), 0.9)),
     ("actuators.kp", lambda m: m.actuator_gainprm.__setitem__((m.actuator("openarm_left_joint1_position").id, 0), 230.0)),
     ("inertial.com", lambda m: m.body_ipos.__setitem__(m.body("lift_carriage_link").id, m.body_ipos[m.body("lift_carriage_link").id] + [1e-5, 0, 0])),
-    ("geometry.size", lambda m: m.geom_size.__setitem__(m.geom("left_wheel_link__collision_0").id, [0.098, 0.023, 0])),
+    # relative to the current radius, so it changes the value whatever the platform pin states (0.100 at 8e7a454, 0.098 at 2ac4070)
+    ("geometry.size", lambda m: m.geom_size.__setitem__((m.geom("left_wheel_link__collision_0").id, 0),
+                                                        m.geom_size[m.geom("left_wheel_link__collision_0").id, 0] * 0.98)),
 ]
 
 

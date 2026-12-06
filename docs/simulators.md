@@ -30,7 +30,7 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | Input | Pin | Where it is pinned |
 |---|---|---|
 | openamr-upperbody-sw description | locked digest `9dcaa6c2` (the files xacro reads) at PR #66 `6fe5e9c`; PR #66 head `5adeba3` adds a text note to `openarm_v2.yaml`, so its digest is `e4bea9d6` and the expansion hashes are unchanged | `simulation/expansion_lock.yaml` |
-| openamr-platform-sw (base description) | `8e7a45428d06b015cdf488ca8e182c450039afbc` | `config/upstream_pins.yaml` |
+| openamr-platform-sw (base description) | `2ac40702deaf3533f9612a1e05d1ea9bb41b996c` (the rc.1 release manifest) | `config/upstream_pins.yaml` |
 | openamr-platform-sw (wheel friction, #135) | `07417783bb602c233f7011599dc12e4d81e38a04` | `engine_overrides.yaml` sources |
 | enactic/openarm_description | `14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831` | `config/upstream_pins.yaml` |
 | enactic/openarm_ros2 (gripper gains) | `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | `config/upstream_pins.yaml` |

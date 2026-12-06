@@ -5,6 +5,16 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Changed (6 Dec 2026; platform pin 2ac4070, the rc.1 release platform; simulator branch, after step 1 on #69)
+
+- `upstream_pins.yaml`: openamr-platform-sw `8e7a454` -> `2ac4070` (openamrobot-manifest `releases/v2.0.0-rc.1.repos`). It adds the
+  wheel and castor friction as `mu1`/`mu2` tags (platform-sw #135) and the drive wheel collision radius 0.098 (#164); no inertial line
+  changes. README, `docs/simulators.md`, `mass_provenance.yaml` and `test_mass_export_source.py` state the new pin.
+- `sim.launch.py`: spawn height 0.0 (was 0.002, the 0.100 radius), as in the diagnostic commit `c1ddc1a` that passed a7 (#145).
+- `test_mujoco_parity.py`: the wheel-radius mutation scales the radius instead of setting 0.098, the new stated value.
+- Measured with the lock check off (the new pin has no lock entry yet): 92 passed; the 9 expansion-lock tests and the Isaac
+  `check_usd` test fail as NotLocked until audits re-locks. MuJoCo base at rest: 0.19 mm, 0.14 degrees (was 1.82 mm, 0.59 degrees).
+
 ### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
 
 - main (`e7537f5`) and #104 (xacro from the hash-pinned PyPI wheel 2.1.1, lock mirror of audits `d54dcf3`) merged into the simulator

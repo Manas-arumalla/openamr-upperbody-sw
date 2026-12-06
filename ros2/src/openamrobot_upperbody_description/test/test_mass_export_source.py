@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The mass export is the reviewed one on openamrobot-docs main (ff8ca57, docs #84), not a branch snapshot, and the platform pin is
-platform-sw main 8e7a454 (platform-sw #93 merge), whose base inertials are those of the platform-sw #126 merge (713574f).
+platform-sw 2ac4070 (the rc.1 release manifest, release/2.0.0-rc.1; it contains the #93 ToF pitch), whose base inertials are those of
+the platform-sw #126 merge (713574f): no inertial line changes between 8e7a454 and 2ac4070.
 test_roadmap_masses.py checks the SHA-256 of the copy against this pin."""
 import os
 
@@ -29,4 +30,4 @@ def test_the_copy_is_the_reviewed_snapshot():
 def test_the_platform_pin_carries_the_platform_sw_126_masses_and_the_93_tof_pitch():
     provenance = load("mass_provenance.yaml")
     assert "platform-sw #126" in provenance and "platform-sw #93" in provenance
-    assert yaml.safe_load(load("upstream_pins.yaml"))["pins"]["openamr_platform_sw"] == "8e7a45428d06b015cdf488ca8e182c450039afbc"
+    assert yaml.safe_load(load("upstream_pins.yaml"))["pins"]["openamr_platform_sw"] == "2ac40702deaf3533f9612a1e05d1ea9bb41b996c"

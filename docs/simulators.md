@@ -154,11 +154,14 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
 
 ### Findings (reported, not changed: no kinematics, mass or limit changes here)
 
-1. **Drive wheel interference.** The drive wheel collision radius is 0.100 m and the axle is 0.098 m above `base_footprint`. The
-   castor spheres (radius 0.026 m) end 0.36 mm above the floor plane. On a floor the base rises 1.8 mm and pitches 0.59 degrees onto
-   the front castors. The rear castors never touch, so the swivel check covers the front pair only. The same geometry is in Gazebo.
-2. **Gazebo at the pin drops the wheel friction.** At platform-sw `8e7a454` the wheel `<surface>` blocks are dropped by the URDF to
-   SDF conversion (platform-sw #135 says so and fixes it on main). The combined model still reads the pin.
+1. **Drive wheels at rest.** At platform-sw `2ac4070` the drive wheel collision radius is 0.098 m, the loaded radius, on an axle
+   0.098 m above `base_footprint` (platform-sw #164). On a floor the base settles 0.19 mm into the soft contact and pitches 0.14 degrees
+   (bp000; bp050 0.17 mm and 0.20 degrees) onto the front castors. At the earlier pin `8e7a454` the radius was 0.100 m: the base rose
+   1.82 mm and pitched 0.59 degrees. The rear castors never touch, so the swivel check covers the front pair only. The same geometry
+   is in Gazebo, where the spawn height is 0.0 for the same reason.
+2. **Gazebo friction.** At `2ac4070` the wheel and castor friction reach Gazebo as `mu1`/`mu2` tags (platform-sw #135). base_link's
+   friction is still a `<surface>` block, which the URDF to SDF conversion drops (platform-sw #218). At `8e7a454` all of them were
+   dropped.
 3. **openarm base_link CoM.** openarm_description gives the arm base_link CoM at x +2.53 mm, z +0.03 mm in the base frame;
    openarm_mujoco gives the opposite signs. The link is welded to the lift carriage, so arm dynamics do not depend on it.
 4. **Camera fields of view.** The base camera is the Gemini 336L on `base_camera_color_optical_frame` (the C9 `base` stream), with the

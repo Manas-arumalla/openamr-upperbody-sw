@@ -57,7 +57,13 @@ source /opt/ros/jazzy/setup.bash
 ```bash
 python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r simulation/requirements.txt
 .venv/bin/pip install --require-hashes --no-deps --ignore-installed -r simulation/requirements-xacro.txt && export PATH="$PWD/.venv/bin:$PATH"
+export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages:$PYTHONPATH"
 ```
+
+`python3 -m venv` needs the `python3-venv` package. The `PYTHONPATH` line matters on a machine with `ros-jazzy-xacro` installed: after
+sourcing ROS, Python finds that xacro first even though `.venv/bin/xacro` is first on `PATH`, and the generator stops with "BLOCKED: no
+lock entry" (xacro_package_version `2.1.1-1noble...`). The CI runner has no ROS xacro, so it does not need the line. Measured on a fresh
+clone on 6 Dec 2026: without the line exit 3, with it exit 0.
 
 ```bash
 .venv/bin/python simulation/tools/generate.py --isaac --platform-sw <platform-sw at the pin> --openarm-description <openarm_description at the pin> --out build/sim

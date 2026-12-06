@@ -5,6 +5,14 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
+
+- main (`e7537f5`) and #104 (xacro from the hash-pinned PyPI wheel 2.1.1, lock mirror of audits `d54dcf3`) merged into the simulator
+  branch. Platform pin unchanged (`8e7a454`).
+- `simulators.yml`: the `mujoco` job installs the pinned ros2-apt-source 1.3.0 (sha256 in `.github/ros2-apt-source.sha256`) before
+  setup-ros, as #119 does for main's workflows, so setup-ros no longer looks the version up through the unauthenticated GitHub API
+  (the 404 that stopped the job on #69 and the pull requests stacked on it).
+
 ### Fixed (23 Nov 2026; PROPOSED, #137: no odometry before the first wheel speed sample; simulation only)
 
 - `base_state_adapter.py`, `odometry.wheel_sample_state`: without a first wheel speed sample the adapter publishes no `/odom`,

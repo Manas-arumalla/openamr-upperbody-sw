@@ -2,3 +2,5 @@
 # Generated simulation models (MJCF, meshes, Isaac jobs, USD) are build products: simulation/tools/generate.py writes them here.
 /build/
 /simulation/**/__pycache__/
+__pycache__/
+*.pyc

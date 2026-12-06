@@ -22,6 +22,9 @@ Base: the branch of pull request 69 at `4270e53`. Simulation only: no change to 
   finger ranges, closed 0 and open at each hand's far limit, and the fingertip gap at both ends, in the URDF, MuJoCo and Gazebo (the
   parity item "gripper convention" of plan r5); MuJoCo commands open and close each hand; four negative controls. The checks join the
   Gazebo and MuJoCo columns of the parity table.
+- **Collision policy per backend.** `simulation/openamr_sim/collision_policy.py` and `simulation/tests/test_collision_policy.py` read
+  whether robot links collide with each other in the Gazebo SDF, the MuJoCo model and the Isaac import job; `parity_report.py` prints
+  it, marked as a declared difference when the backends disagree (MuJoCo once #111 applies the SRDF matrix; Gazebo and Isaac off).
 - `simulators.yml` installs `ros-jazzy-sdformat-vendor` and records its version.
 
 ### Added (15 Nov 2026; MuJoCo and Isaac Sim representations of the combined model, issue #58)

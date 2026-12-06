@@ -177,6 +177,21 @@ MuJoCo) and a changed MuJoCo range each fail. One number sent to both hands rais
 +0.7854 to 0 and the right hand stays closed, so only the gap shows it. Isaac: the URDF the import job reads gives the same ranges and
 gaps; the USD is BLOCKED without a GPU.
 
+### Collision policy: which robot links collide with each other
+
+The source of the policy is the SRDF's allowed collision matrix. `simulation/openamr_sim/collision_policy.py` reads what each backend's
+model does with it, and `parity_report.py` prints it per backend, marked as a declared difference when the backends disagree
+(`simulation/tests/test_collision_policy.py`, with a control per backend that flips its switch):
+
+- Gazebo: off. The expansion has no `<self_collide>`, and sdformat writes its default, false. Gazebo has one switch per model and a
+  bitmask per collision, but no per-pair list, so the SRDF's pairs cannot be carried over one to one.
+- Isaac Sim: off (the import job sets `self_collision` false). PhysX can filter pairs, so the SRDF's list could be applied after import;
+  that needs the GPU host.
+- MuJoCo: off on this branch. With #111 it is on: 993 robot body pairs pass the contype/conaffinity filter and the 138 the SRDF disables
+  are excluded. Measured cost (#111 on this branch merged with #104, MuJoCo 4.0.1, one core of a Ryzen 9 8940HX, 7 interleaved runs of
+  2 s simulated): 36 589 against 35 215 steps per second holding `L1175_home` (0.962), 35 261 against 33 635 with both arms moving to
+  `hands_up` (0.954).
+
 One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
 (and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
 without evidence is BLOCKED; Isaac is BLOCKED until a GPU machine has written the USD.

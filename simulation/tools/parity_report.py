@@ -3,12 +3,14 @@
 """One parity table for Gazebo, MuJoCo and Isaac Sim from the evidence the tests write.
 
   SIM_EVIDENCE_DIR=evidence python3 -m pytest simulation/tests/test_gazebo_parity.py simulation/tests/test_mujoco_parity.py \
-      simulation/tests/test_gripper_convention.py
+      simulation/tests/test_gripper_convention.py simulation/tests/test_collision_policy.py
   python3 simulation/tools/parity_report.py --evidence evidence [--usd-report bp000=usd_bp000.json] [--out parity.md]
 
 Reads parity_gazebo_<config>.json and parity_mujoco_<config>.json (written by the parity tests), adds the gripper convention checks of
-gripper_convention_<config>.json (test_gripper_convention.py) to those two backends, and, per configuration, the --json output of
-check_usd.py. A backend without evidence is BLOCKED, never a pass: Isaac is BLOCKED until a GPU machine has written the USD.
+gripper_convention_<config>.json (test_gripper_convention.py) to those two backends, the collision policy of each backend from
+collision_policy_<config>.json (test_collision_policy.py; a difference is printed as a declared difference), and, per configuration,
+the --json output of check_usd.py. A backend without evidence is BLOCKED, never a pass: Isaac is BLOCKED until a GPU machine has
+written the USD.
 Rows group parameters by their first name part (topology, limits, dynamics, mimic, inertial, frames, geometry, surface, plugin,
 actuators, gripper). Each cell: checks, failures, largest error. A parameter class a backend does not have is "n/a".
 """
@@ -57,7 +59,32 @@ def cell(c):
     return f"{c['checks']} checks, {state}, max {c['max_error']:.2g}"
 
 
-def render(data):
+def policy_cell(p):
+    if p is None:
+        return "BLOCKED (no evidence)"
+    if not p["self_collision"]:
+        return "off"
+    if "excluded_pairs" in p:
+        return f"on: {p['body_pairs_through_filter']} robot body pairs, {p['excluded_pairs']} excluded (SRDF)"
+    return "on"
+
+
+def render_policies(policies):
+    """Self collision per backend: a declared difference when the backends do not agree."""
+    lines = []
+    for config, per in sorted(policies.items()):
+        cells = [policy_cell(per.get(b)) for b in BACKENDS]
+        states = {per[b]["self_collision"] for b in BACKENDS if b in per}
+        note = "declared difference" if len(states) > 1 else "same"
+        lines.append(f"| {config} | " + " | ".join(cells) + f" | {note} |")
+    if not lines:
+        return []
+    return (["## Collision policy (robot links against each other)", "",
+             "| Configuration | " + " | ".join(b.capitalize() for b in BACKENDS) + " | |", "|---|" + "---|" * (len(BACKENDS) + 1)]
+            + lines + ["", "Source of the policy: the SRDF's allowed collision matrix. Isaac: the import job's importer setting.", ""])
+
+
+def render(data, policies=None):
     lines = ["# Simulator parity against the pinned expansion", ""]
     for config, per in sorted(data.items()):
         lines += [f"## {config}", "", "| Parameters | " + " | ".join(b.capitalize() for b in BACKENDS) + " |",
@@ -73,6 +100,7 @@ def render(data):
         for b in BACKENDS:
             total.append("BLOCKED" if b not in per else f"{per[b]['checks']} checks, {per[b]['failures']} failures")
         lines += ["| **total** | " + " | ".join(total) + " |", ""]
+    lines += render_policies(policies or {})
     lines += ["BLOCKED is not a pass. A pass says the backend was given the numbers the expansion states, not how its physics uses them.",
               "max is the largest error of the class in the units of each parameter (m, rad, kg, relative inertia); tolerances are in",
               "simulation/parity_tolerances.yaml.", ""]
@@ -86,10 +114,12 @@ def main():
     parser.add_argument("--out")
     opts = parser.parse_args()
     data = load(opts.evidence, opts.usd_report)
+    policies = {f.stem.split("_", 2)[2]: json.loads(f.read_text())
+                for f in sorted(pathlib.Path(opts.evidence).glob("collision_policy_*.json"))}
     if not data:
         print(f"BLOCKED: no parity evidence in {opts.evidence}", file=sys.stderr)
         return 3
-    text = render(data)
+    text = render(data, policies)
     if opts.out:
         pathlib.Path(opts.out).write_text(text)
     print(text)

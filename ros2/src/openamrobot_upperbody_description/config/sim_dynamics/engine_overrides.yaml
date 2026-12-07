@@ -52,15 +52,16 @@ sources:
       wheel <surface> blocks the URDF to SDF conversion drops (so Gazebo at the pin runs the drive wheels and castors at mu 1).
       The values are the ones platform-sw already carried. They are simulation estimates, not measured tyre or castor materials.
   orbbec_gemini_330_datasheet:
-    document: https://www.orbbec.com/docs/g330-orbbec-gemini-330-series-datasheet/
+    document: https://download.kamami.pl/p1203693-Gemini-330-series-Datasheet-V1.6.pdf
     title: Orbbec Gemini 330 Series Datasheet
     version: V1.6
     date: "2025-04-10"
     note: >-
       The manufacturer's datasheet of the Gemini 330 series, which covers the Gemini 336L (base camera, platform-sw sensors.xacro).
-      Not filed in a project repository (platform-hw datasheets/ has no Orbbec folder). Read as V1.6 from the PDF at
-      https://download.kamami.pl/p1203693-Gemini-330-series-Datasheet-V1.6.pdf; the document URL above is the datasheet link of the
-      Orbbec product page, whose RGB FOV (H94 V68) agrees.
+      The document URL is the PDF that was read (a distributor copy; 69 pages, checked 7 Dec 2026, SHA-256
+      d8013fc4df34fb987fe70507b4db6eaef714a716115e804c99f2698e4f09a094); Table 3-4-5 is on page 19. Not filed in a project repository: the PDF is "All Rights Reserved" by Orbbec.
+      The datasheet link of the Orbbec product page, https://www.orbbec.com/docs/g330-orbbec-gemini-330-series-datasheet/, gives the
+      same RGB FOV (H94 V68).
   pinned_expansion:
     repository: https://github.com/openAMRobot/openamr-upperbody-sw
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
@@ -277,6 +278,12 @@ cameras:
       status: datasheet
       source: orbbec_gemini_330_datasheet
       locator: Table 3-4-5 RGB module parameters, column Gemini 335L/336L, Vertical FOV 68 deg (Horizontal 94, Diagonal 104, tolerance +-3.0 deg; active pixels 1280 x 800, 16:10)
+    resolution:
+      value: [1280, 800]
+      unit: px
+      status: datasheet
+      source: orbbec_gemini_330_datasheet
+      locator: Table 3-4-5 RGB module parameters, column Gemini 335L/336L, Active Pixels 1280 x 800, Sensor Aspect Ratio 16:10
   head_camera:
     frame: head_camera_optical_frame
     fovy: {value: unknown, status: unknown, needed: head camera field of view from a filed datasheet (the camera datasheet is not filed)}

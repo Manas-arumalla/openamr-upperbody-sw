@@ -278,6 +278,8 @@ gripper path). Xacro (pinocchio) and MJCF (MuJoCo) FK agree to 5e-13 mm. Neither
 
 ### Changed (17 Nov 2026; simulators, before merge of pull request 69)
 
+- **Review of 6 Dec.** The datasheet source names the PDF that was read (page 19, SHA-256 recorded), not the product page. The base
+  camera carries the sensor's `resolution` 1280 x 800 (datasheet), and a test checks that 68 degrees vertical gives 94 horizontal.
 - **Base camera.** The MuJoCo `base_camera` moves from `camera_optical_frame` (the legacy `camera_link`, not 2.0 hardware) to
   `base_camera_color_optical_frame`, the Orbbec Gemini 336L, with fovy 68 degrees from the Gemini 330 Series Datasheet V1.6, Table
   3-4-5 (was 46.82 from the legacy Gazebo sensor). New override status `datasheet` and a published-document source type in the

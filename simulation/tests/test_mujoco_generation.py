@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """The generated MJCF: what it holds, what it lists as unsupported, and that it is a build product."""
+import math
 import pathlib
 import subprocess
 
@@ -79,3 +80,8 @@ def test_base_camera_is_the_gemini_336l(models, overrides):
         cam = m.camera("base_camera").id
         assert m.body(m.cam_bodyid[cam]).name == "base_camera_color_optical_frame", name
         assert m.cam_fovy[cam] == 68.0, name
+        # The render size is part of the model: at the sensor's 1280 x 800 (16:10) the 68 deg vertical angle is the datasheet's
+        # 94 deg horizontal one, within its +-3 deg tolerance (2 atan(tan(34 deg) * 1.6) = 94.36 deg).
+        assert list(m.cam_resolution[cam]) == [1280, 800], name
+        hfov = math.degrees(2 * math.atan(math.tan(math.radians(m.cam_fovy[cam] / 2)) * 1280 / 800))
+        assert abs(hfov - 94.0) <= 3.0, hfov

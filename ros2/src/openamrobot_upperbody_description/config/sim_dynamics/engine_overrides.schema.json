@@ -500,6 +500,9 @@
           },
           "fovy": {
             "$ref": "#/definitions/sourced"
+          },
+          "resolution": {
+            "$ref": "#/definitions/sourced"
           }
         }
       }

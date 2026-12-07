@@ -159,8 +159,10 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
    openarm_mujoco gives the opposite signs. The link is welded to the lift carriage, so arm dynamics do not depend on it.
 4. **Camera fields of view.** The base camera is the Gemini 336L on `base_camera_color_optical_frame` (the C9 `base` stream), with the
    vertical field of view of its RGB module from the Orbbec Gemini 330 Series Datasheet V1.6, Table 3-4-5: 68 degrees (94 horizontal,
-   16:10, 1280 x 800, tolerance 3 degrees). The legacy `camera_link` and its Gazebo sensor (1.047 rad) are not 2.0 hardware and are
-   not used. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
+   16:10, 1280 x 800, tolerance 3 degrees; page 19 of the PDF named in `engine_overrides.yaml`). The camera carries the sensor's
+   `resolution` 1280 x 800, so a render at the model's own size keeps the 94 degree horizontal angle; a test checks both. The legacy
+   `camera_link` and its Gazebo sensor (1.047 rad horizontal at 640 x 480, provisional in platform-sw #53) are not 2.0 hardware: Gazebo
+   and MuJoCo differ here on purpose, a declared difference. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
 
 ## The arms against openarm_mujoco
 

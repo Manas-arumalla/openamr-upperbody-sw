@@ -57,7 +57,7 @@ source /opt/ros/jazzy/setup.bash
 ```bash
 python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r simulation/requirements.txt
 .venv/bin/pip install --require-hashes --no-deps --ignore-installed -r simulation/requirements-xacro.txt && export PATH="$PWD/.venv/bin:$PATH"
-export PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages:$PYTHONPATH"
+export PYTHONPATH="$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))'):$PYTHONPATH"
 ```
 
 `python3 -m venv` needs the `python3-venv` package. The `PYTHONPATH` line matters on a machine with `ros-jazzy-xacro` installed: after

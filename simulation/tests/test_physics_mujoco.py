@@ -159,4 +159,5 @@ def test_self_collision_detects_an_arm_inside_the_robot(models, name):
         for j in arm:
             d.qpos[j.qposadr[0]] = rng.uniform(*m.jnt_range[j.id])
         hits += bool(_robot_penetrations(m, d, robot))
-    assert 5 <= hits <= 60, hits
+    assert 5 <= hits <= 60, (f"{hits} of 200 random configurations touch the robot itself; the bounds 5 to 60 are empirical (11 to 12 % "
+                             "measured, seed 0, numpy pinned): a changed collision geometry may need new bounds, not a looser test")

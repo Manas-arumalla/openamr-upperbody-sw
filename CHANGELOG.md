@@ -60,6 +60,9 @@ All notable changes to this repository. Evidence for the description is static a
 
 ### Changed (21 Nov 2026; simulators, into pull request 69)
 
+- **Review of 6 Dec.** `simulation/tools/self_collision_speed.py` measures steps per second with and without self collision
+  (`mjcf.generate` takes an `overrides` file for it; default unchanged): 1 to 5 % slower with no self contact. The unsupported list has
+  72 entries, not 73 (self collision is modelled). The bounds of the random-configuration test are named as empirical in its message.
 - **Self collision in MuJoCo.** Robot collision geoms now collide with each other, minus the SRDF's disable_collisions pairs
   (180 excludes, MoveIt's allowed collision matrix) and parent-child pairs. New `contact.mujoco_self_collision` (engine_choice);
   Gazebo and Isaac keep `common.self_collision` false. Without it 11-12 % of random arm configurations put an arm up to 90 mm

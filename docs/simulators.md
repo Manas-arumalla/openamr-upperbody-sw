@@ -105,10 +105,10 @@ All lock hashes with the installed xacro: `.venv/bin/python simulation/tools/rep
 
 ### Unsupported semantics (MuJoCo, from `report_<config>.json`)
 
-73 entries per configuration: 19 joint velocity limits, 1 lift velocity limit, 4 Gazebo plugins, 9 Gazebo sensors (7 lidar-type,
+72 entries per configuration: 19 joint velocity limits, 1 lift velocity limit, 4 Gazebo plugins, 9 Gazebo sensors (7 lidar-type,
 1 IMU, 1 camera handled as a camera), 27 Gazebo link tags, 2 ros2_control systems, 2 unknown wheel torque limits, 3 unknown camera
-fields of view, and one entry each for collision meshes as convex hulls, anisotropic wheel friction, the soft mimic constraint, self
-collision, DAE colours and the castor joints. The Isaac job lists its own five (joint friction, castors, Gazebo items, convex hulls,
+fields of view, and one entry each for collision meshes as convex hulls, anisotropic wheel friction, the soft mimic constraint, DAE
+colours and the castor joints. Self collision is modelled (minus the SRDF's disabled pairs), so it is no longer an entry. The Isaac job lists its own five (joint friction, castors, Gazebo items, convex hulls,
 wheel torque).
 
 ## SW-09: finger_joint2
@@ -275,5 +275,7 @@ For CI, set the repository variable `ISAAC_GPU_RUNNER` to a GPU runner label; th
 - No value is measured. MuJoCo results say the model follows its parameters, not that it follows the robot.
 - The lift and wheel servo gains are engine choices with a stated method, not actuator data. Wheel torque limits and castor bearing
   friction are unknown and not applied.
-- Self collision is on in MuJoCo only (minus the SRDF's disabled pairs); Gazebo and Isaac keep it off, as before.
+- Self collision is on in MuJoCo only (minus the SRDF's disabled pairs); Gazebo and Isaac keep it off, as before. Its cost, with no
+  self contact in the motion, is 1 to 5 % of the steps per second on one core (four runs of `simulation/tools/self_collision_speed.py`
+  on a Ryzen 9 8940HX, 6 and 7 Dec 2026: ratios 0.954 to 0.994). Repeat it when the Gym adds contacts.
 - The anisotropic drive wheel friction of #135 cannot be represented; one coefficient (1.5) is used.

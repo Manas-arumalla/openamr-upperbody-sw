@@ -3,12 +3,14 @@
 """One parity table for Gazebo, MuJoCo and Isaac Sim from the evidence the tests write.
 
   SIM_EVIDENCE_DIR=evidence python3 -m pytest simulation/tests/test_gazebo_parity.py simulation/tests/test_mujoco_parity.py \
-      simulation/tests/test_gripper_convention.py simulation/tests/test_collision_policy.py
+      simulation/tests/test_gripper_convention.py simulation/tests/test_collision_policy.py \
+      simulation/tests/test_camera_fov.py
   python3 simulation/tools/parity_report.py --evidence evidence [--usd-report bp000=usd_bp000.json] [--out parity.md]
 
 Reads parity_gazebo_<config>.json and parity_mujoco_<config>.json (written by the parity tests), adds the gripper convention checks of
 gripper_convention_<config>.json (test_gripper_convention.py) to those two backends, the collision policy of each backend from
-collision_policy_<config>.json (test_collision_policy.py; a difference is printed as a declared difference), and, per configuration,
+collision_policy_<config>.json (test_collision_policy.py; a difference is printed as a declared difference), the camera fields of
+view from camera_fov_<config>.json (test_camera_fov.py, same rule), and, per configuration,
 the --json output of check_usd.py. A backend without evidence is BLOCKED, never a pass: Isaac is BLOCKED until a GPU machine has
 written the USD.
 Rows group parameters by their first name part (topology, limits, dynamics, mimic, inertial, frames, geometry, surface, plugin,
@@ -16,6 +18,7 @@ actuators, gripper). Each cell: checks, failures, largest error. A parameter cla
 """
 import argparse
 import json
+import math
 import pathlib
 import sys
 
@@ -84,7 +87,31 @@ def render_policies(policies):
             + lines + ["", "Source of the policy: the SRDF's allowed collision matrix. Isaac: the import job's importer setting.", ""])
 
 
-def render(data, policies=None):
+def _deg(rad):
+    return "?" if rad is None else f"{math.degrees(rad):.2f}"
+
+
+def render_cameras(cameras):
+    """Camera fields of view: Gazebo sensor against MuJoCo camera; a disagreement is a declared difference."""
+    lines = []
+    for config, rows in sorted(cameras.items()):
+        for cam, r in sorted(rows.items()):
+            m = r["mujoco"]
+            mj = f"{_deg(m['vertical_rad'])} deg vertical" + (f", {_deg(m['horizontal_rad'])} horizontal at {m['width']} x {m['height']}"
+                                                            if m["width"] else ", no image size")
+            g = r["gazebo"]
+            gz = "no camera sensor" if g is None else (f"{g['sensor']}: {_deg(g['vertical_rad'])} deg vertical, "
+                                                       f"{_deg(g['horizontal_rad'])} horizontal at {g['width']} x {g['height']}")
+            note = "n/a" if r["same"] is None else ("same" if r["same"] else "declared difference")
+            lines.append(f"| {config} | {cam} | {gz} | {mj} | not imported | {note} |")
+    if not lines:
+        return []
+    return (["## Cameras (field of view)", "", "| Configuration | Camera | Gazebo | MuJoCo | Isaac | |", "|---|---|---|---|---|---|"]
+            + lines + ["", "Vertical angles are compared. Gazebo states the horizontal angle and the image size; MuJoCo the "
+                       "vertical angle.", ""])
+
+
+def render(data, policies=None, cameras=None):
     lines = ["# Simulator parity against the pinned expansion", ""]
     for config, per in sorted(data.items()):
         lines += [f"## {config}", "", "| Parameters | " + " | ".join(b.capitalize() for b in BACKENDS) + " |",
@@ -101,6 +128,7 @@ def render(data, policies=None):
             total.append("BLOCKED" if b not in per else f"{per[b]['checks']} checks, {per[b]['failures']} failures")
         lines += ["| **total** | " + " | ".join(total) + " |", ""]
     lines += render_policies(policies or {})
+    lines += render_cameras(cameras or {})
     lines += ["BLOCKED is not a pass. A pass says the backend was given the numbers the expansion states, not how its physics uses them.",
               "max is the largest error of the class in the units of each parameter (m, rad, kg, relative inertia); tolerances are in",
               "simulation/parity_tolerances.yaml.", ""]
@@ -116,10 +144,11 @@ def main():
     data = load(opts.evidence, opts.usd_report)
     policies = {f.stem.split("_", 2)[2]: json.loads(f.read_text())
                 for f in sorted(pathlib.Path(opts.evidence).glob("collision_policy_*.json"))}
+    cameras = {f.stem.split("_", 2)[2]: json.loads(f.read_text()) for f in sorted(pathlib.Path(opts.evidence).glob("camera_fov_*.json"))}
     if not data:
         print(f"BLOCKED: no parity evidence in {opts.evidence}", file=sys.stderr)
         return 3
-    text = render(data, policies)
+    text = render(data, policies, cameras)
     if opts.out:
         pathlib.Path(opts.out).write_text(text)
     print(text)

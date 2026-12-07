@@ -206,6 +206,15 @@ model does with it, and `parity_report.py` prints it per backend, marked as a de
   2 s simulated): 36 589 against 35 215 steps per second holding `L1175_home` (0.962), 35 261 against 33 635 with both arms moving to
   `hands_up` (0.954).
 
+### Cameras: field of view in Gazebo and MuJoCo
+
+`simulation/openamr_sim/camera_fov.py` reads the camera sensors of the Gazebo SDF and the cameras of the MuJoCo model, and
+`parity_report.py` prints them (`simulation/tests/test_camera_fov.py`, with a control on each side). Gazebo has one camera sensor,
+`camera_sensor` on `camera_link` (platform-sw, provisional: #53): 1.047 rad horizontal at 640 x 480, so 46.82 degrees vertical. It pairs
+with MuJoCo's `base_camera`. On this branch MuJoCo takes that angle from the sensor and the two agree. With #100 MuJoCo takes the
+Gemini 336L datasheet's 68 degrees vertical (94.36 horizontal at 1280 x 800), and the report shows a declared difference until #53
+updates the Gazebo sensor. The head and wrist cameras have no Gazebo sensor; Isaac's import takes no sensors.
+
 One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
 (and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
 without evidence is BLOCKED; Isaac is BLOCKED until a GPU machine has written the USD.

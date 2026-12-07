@@ -33,6 +33,9 @@ Base: the branch of pull request 69 at `4270e53`. Simulation only: no change to 
 - **Collision policy per backend.** `simulation/openamr_sim/collision_policy.py` and `simulation/tests/test_collision_policy.py` read
   whether robot links collide with each other in the Gazebo SDF, the MuJoCo model and the Isaac import job; `parity_report.py` prints
   it, marked as a declared difference when the backends disagree (MuJoCo once #111 applies the SRDF matrix; Gazebo and Isaac off).
+- **Camera fields of view.** `simulation/openamr_sim/camera_fov.py` and `simulation/tests/test_camera_fov.py`: Gazebo's camera sensor
+  against MuJoCo's cameras, printed by `parity_report.py` as the same or a declared difference (Mohamed's review of #100: the base
+  camera's datasheet angle against platform-sw #53's provisional sensor).
 - `simulators.yml` installs `ros-jazzy-sdformat-vendor` and records its version.
 
 ### Fixed (23 Nov 2026; PROPOSED, #137: no odometry before the first wheel speed sample; simulation only)

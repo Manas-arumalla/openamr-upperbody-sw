@@ -4,6 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Model tests](https://github.com/openAMRobot/openamr-upperbody-sw/actions/workflows/model-tests.yml/badge.svg)](https://github.com/openAMRobot/openamr-upperbody-sw/actions/workflows/model-tests.yml)
 
+> [!TIP]
+> **Join the team.** This repository is part of the OpenAMRobot track **Simulation and manipulation**. This is the combined robot model: mobile base, lift and two OpenArm 2.0 arms in one URDF, with MoveIt 2, Gazebo, MuJoCo and Isaac Sim. Most tasks start in simulation, no hardware needed. Take a [good first issue](https://github.com/search?q=org%3AopenAMRobot+label%3A%22good+first+issue%22+state%3Aopen&type=issues), open a draft pull request, and grow from one issue to owning a module. A maintainer answers within two working days, and contributors are credited on the [Team page](https://botshare.ai/team).
+>
+> **[See all ten tracks →](https://botshare.ai/contribute)** · **[Contributing guide →](CONTRIBUTING.md)**
+
 Community discussion: [openamr-upperbody-sw discussion #33](https://github.com/openAMRobot/openamr-upperbody-sw/discussions/33)
 
 ![OpenAMRobot 2.0 visualization (assembled, lift raised)](docs/media/hero.png)

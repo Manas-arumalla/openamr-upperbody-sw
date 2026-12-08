@@ -133,12 +133,20 @@ def xacro_version():
     return xacro_identity()["version"]
 
 
+def _package_name(manifest):
+    """The package name a package.xml declares (its <name>), which is what $(find ...) looks up; the directory may be named
+    otherwise (Om's review of #69: a checkout in a differently named directory was not found)."""
+    import xml.etree.ElementTree as ET
+    name = ET.parse(manifest).getroot().findtext("name")
+    return name.strip() if name else manifest.parent.name
+
+
 def _make_prefix(prefix, trees):
     index = prefix / "share" / "ament_index" / "resource_index" / "packages"
     index.mkdir(parents=True)
     for tree in trees:
         for manifest in sorted(pathlib.Path(tree).rglob("package.xml")):
-            name = manifest.parent.name
+            name = _package_name(manifest)
             if (prefix / "share" / name).exists():
                 continue
             (index / name).touch()
@@ -151,8 +159,10 @@ def _normalise(stdout, prefix):
     for path in {str(prefix), os.path.realpath(prefix)}:
         text = text.replace(path, "$PREFIX")
     share = prefix / "share"
-    for tree in sorted({os.path.realpath(share / d) for d in os.listdir(share) if d != "ament_index"}):
-        text = text.replace(tree, "$PREFIX/share/" + os.path.basename(tree))
+    # Each real package directory becomes $PREFIX/share/<package name>, the same text whatever the directory is called. For a
+    # directory named like its package this is the text it always was, so no locked hash changes.
+    for tree, name in sorted({(os.path.realpath(share / d), d) for d in os.listdir(share) if d != "ament_index"}):
+        text = text.replace(tree, "$PREFIX/share/" + name)
     return text
 
 

@@ -126,6 +126,22 @@ this model's. The finger's URDF mesh stays in the model as a reference geom that
 the URDF; the pieces are checked against the pin, and their vertices sit where upstream puts them (worst 2.2e-14 m in the hand frame,
 `test_finger_collision.py`). Gazebo and Isaac keep the URDF mesh: a declared difference. Licence: NOTICE.md.
 
+Evidence, repeatable: `simulation/tools/grasp_check.py --mjcf build/sim/bp000/openamrobot_bp000.xml [--fingers hull] [--mu 0.3]`
+runs a seeded top-down pick and place (`simulation/openamr_sim/grasp.py`: base fixed, arm gravity compensated, damped least squares
+on the grasp frame, lift stop L1175; 10 draws per arm, the same for every variant; step 5's four objects; success = lifted 5 cm,
+then upright and resting within 6 cm of the place point). `--fingers hull` is the model before this change, as a control. Measured
+8 Dec 2026 (bp000, seed 2026, MuJoCo 4.0.1):
+
+| Fingers | Block friction | Success | Heavy block | Placement error, median / p90 |
+|---|---|---|---|---|
+| pieces | default | 80/80 | 20/20 | 7.4 / 9.4 mm |
+| pieces | 0.3 (governs the contact) | 79/80 | 20/20 | 6.9 / 10.4 mm |
+| hull | default | 80/80 | 20/20 | 20.0 / 32.2 mm |
+| hull | 0.3 | 60/80 | 0/20 | 11.5 / 13.5 mm |
+
+`test_grasp_check.py` runs the deciding case in CI (the heavy block at 0.3, two draws per arm): the pieces hold all, the hull
+drops all. Not shown: any comparison with the real gripper.
+
 ## SW-09: finger_joint2
 
 The single-writer map records that `openarm_*_finger_joint2` has no physics constraint with Gazebo's default engine. Here:

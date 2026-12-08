@@ -204,8 +204,6 @@ and the mimic constraint agree. The differences (a test keeps this table equal t
 | actuator control range | openarm_left_finger_joint1 | [0.0, 0.7854] | [-0.4, 0.7854] |
 | centre of mass in arm base frame, m | openarm_left_base_link / openarm_left_base_link | [0.002531, 0.025819, 2.7e-05] | [-0.002531, 0.025819, -2.7e-05] |
 | collision geoms | openarm_left_link5 | 1 | 3 |
-| collision geoms | openarm_left_ee_link1 | 1 | 4 |
-| collision geoms | openarm_left_ee_link2 | 1 | 4 |
 | actuator kp | openarm_right_joint1 | 70.0 | 230.0 |
 | actuator kv | openarm_right_joint1 | 2.75 | 2.7 |
 | actuator control range | openarm_right_joint1 | [-1.3963, 3.4907] | [-1.39626, 3.49066] |
@@ -227,11 +225,9 @@ and the mimic constraint agree. The differences (a test keeps this table equal t
 | actuator control range | openarm_right_finger_joint1 | [-0.7854, 0.0] | [-0.7854, 0.4] |
 | centre of mass in arm base frame, m | openarm_right_base_link / openarm_right_base_link | [0.002531, -0.025819, 2.7e-05] | [-0.002531, -0.025819, -2.7e-05] |
 | collision geoms | openarm_right_link5 | 1 | 3 |
-| collision geoms | openarm_right_ee_link1 | 1 | 4 |
-| collision geoms | openarm_right_ee_link2 | 1 | 4 |
 | timestep s | option | 0.000667 | 0.001 |
 
-270 items compared, 47 differ.
+270 items compared, 43 differ.
 <!-- openarm_mujoco differences: end -->
 
 ## Isaac Sim

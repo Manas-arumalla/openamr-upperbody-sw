@@ -30,6 +30,8 @@ from .urdf_model import URDF
 REPO = pathlib.Path(__file__).resolve().parents[2]
 PROFILE = REPO / "ros2/src/openamrobot_upperbody_description/config/sim_dynamics/openarm_v2.yaml"
 OVERRIDES = REPO / "ros2/src/openamrobot_upperbody_description/config/sim_dynamics/engine_overrides.yaml"
+SIM_PINS = REPO / "simulation/sim_pins.yaml"
+FINGER_PIECES = "openarm_mujoco_convex_pieces"
 SRDF = REPO / "ros2/src/openamrobot_upperbody_moveit/config/openamrobot.srdf"
 CONFIGURATION = REPO / "ros2/src/openamrobot_upperbody_description/config/upperbody_configuration.yaml"
 
@@ -121,12 +123,23 @@ def subtree_mass(urdf, link):
 
 
 class Generator:
-    def __init__(self, expansion, out_dir, profile=PROFILE, overrides=OVERRIDES):
+    def __init__(self, expansion, out_dir, profile=PROFILE, overrides=OVERRIDES, openarm_mujoco=None, sim_pins=SIM_PINS):
         self.expansion = expansion
         self.urdf = URDF(expansion.text)
         self.out_dir = pathlib.Path(out_dir)
         self.profile = load_yaml(profile)
         self.ov = load_yaml(overrides)
+        # Finger collision (engine_overrides contact.finger_collision): upstream's convex pieces from the pinned openarm_mujoco
+        # checkout, each file checked against its SHA-256 in sim_pins.yaml. Without the checkout the generator stops (BLOCKED).
+        self.finger_pieces = {}
+        fc = self.ov["contact"].get("finger_collision", {})
+        if fc.get("value") == FINGER_PIECES:
+            if openarm_mujoco is None:
+                raise RuntimeError("BLOCKED: contact.finger_collision loads the finger pieces from openarm_mujoco; pass its pinned "
+                                   "checkout (generate.py --openarm-mujoco)")
+            self.openarm_mujoco = pathlib.Path(openarm_mujoco)
+            self.finger_pieces = load_yaml(sim_pins)["finger_collision_pieces"]
+            self.finger_condim = int(fc["condim"])
         self.unsupported = []
         self.mesh_files = {}
         self.castor_joints = {}
@@ -195,6 +208,10 @@ class Generator:
             return c["castor_wheel_sliding_friction"]["value"]
         return c["other_robot_geoms_sliding_friction"]["value"]
 
+    def _robot_conaffinity(self):
+        """Collision bits a robot geom accepts: the floor, and other robot geoms when contact.mujoco_self_collision is on."""
+        return CONAFFINITY_ROBOT | (CONTYPE_ROBOT if self.ov["contact"]["mujoco_self_collision"]["value"] else 0)
+
     def _geom(self, body, g, link):
         e = ET.SubElement(body, "geom", name=f"{link}__{g.use}_{g.index}")
         pos, quat = g.origin[:3, 3], mat_to_quat(g.origin[:3, :3])
@@ -220,15 +237,50 @@ class Generator:
             e.set("mass", "0")
             if g.material in self.materials:
                 e.set("material", g.material)
+        elif link in self.finger_pieces:
+            # Declared difference: the URDF mesh stays as a reference geom that does not collide; the pinned pieces collide.
+            e.set("group", "3")
+            e.set("contype", "0")
+            e.set("conaffinity", "0")
+            e.set("mass", "0")
+            e.set("rgba", "0.8 0.2 0.2 0.1")
         else:
             e.set("group", "3")
             e.set("contype", str(CONTYPE_ROBOT))
-            self_collision = self.ov["contact"]["mujoco_self_collision"]["value"]
-            e.set("conaffinity", str(CONAFFINITY_ROBOT | (CONTYPE_ROBOT if self_collision else 0)))
+            e.set("conaffinity", str(self._robot_conaffinity()))
             e.set("mass", "0")
             tr = self.ov["contact"]["torsional_and_rolling_friction"]["value"]
             e.set("friction", fmt([self._contact_friction(link), tr[0], tr[1]]))
             e.set("rgba", "0.8 0.2 0.2 0.4")
+
+    def piece_asset(self, link, k, rel, sha256):
+        """Mesh asset for finger piece k of `link`: openarm_mujoco/<rel>, copied to out_dir/meshes after its SHA-256 matched."""
+        src = self.openarm_mujoco / rel
+        if not src.is_file():
+            raise FileNotFoundError(f"finger piece {rel} is not in the openarm_mujoco checkout {self.openarm_mujoco}")
+        got = hashlib.sha256(src.read_bytes()).hexdigest()
+        if got != sha256:
+            raise ValueError(f"finger piece {rel}: SHA-256 {got} is not the pinned {sha256} (simulation/sim_pins.yaml); "
+                             "the checkout is not the pinned openarm_mujoco")
+        name = f"{link}__finger_piece_{k}"
+        meshes = self.out_dir / "meshes"
+        meshes.mkdir(parents=True, exist_ok=True)
+        dst = meshes / f"{name}.stl"
+        shutil.copyfile(src, dst)
+        entry = {"name": name, "file": f"meshes/{dst.name}", "scale": (1.0, 1.0, 1.0), "converted": None,
+                 "source": f"openarm_mujoco:{rel}", "sha256": sha256}
+        self.mesh_files[(entry["source"], entry["scale"])] = entry
+        return entry
+
+    def _finger_pieces(self, body, link):
+        """Upstream's four collision pieces of a finger, in the finger body frame (upstream places them there with no offset)."""
+        tr = self.ov["contact"]["torsional_and_rolling_friction"]["value"]
+        for k, piece in enumerate(self.finger_pieces[link]["files"]):
+            asset = self.piece_asset(link, k, piece["file"], piece["sha256"])
+            ET.SubElement(body, "geom", name=asset["name"], type="mesh", mesh=asset["name"], pos="0 0 0", quat="1 0 0 0",
+                          group="3", contype=str(CONTYPE_ROBOT), conaffinity=str(self._robot_conaffinity()), mass="0",
+                          condim=str(self.finger_condim), friction=fmt([self._contact_friction(link), tr[0], tr[1]]),
+                          rgba="0.8 0.2 0.2 0.4")
 
     def _joint(self, body, j):
         if j.name in self.castor_joints:
@@ -273,6 +325,8 @@ class Generator:
                           fullinertia=fmt([I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]))
         for g in l.visuals + l.collisions:
             self._geom(body, g, link)
+        if link in self.finger_pieces:
+            self._finger_pieces(body, link)
         for cam in self.cameras.get(link, []):
             # ROS optical frame: +z forward, +y down. MuJoCo camera: -z forward, +y up. A half turn about x maps one to the other.
             e = ET.SubElement(body, "camera", name=cam["name"], pos="0 0 0", quat="0 1 0 0", fovy=fmt(cam["fovy_deg"]))
@@ -485,14 +539,15 @@ class Generator:
         return out
 
 
-def generate(expansion, out_dir, overrides=OVERRIDES):
+def generate(expansion, out_dir, overrides=OVERRIDES, openarm_mujoco=None):
     """Write out_dir/openamrobot_<name>.xml, its meshes and report.json. Returns the report. overrides: the engine_overrides.yaml to
-    use (default the reviewed one; another file only for measurements such as tools/self_collision_speed.py)."""
+    use (default the reviewed one; another file only for measurements such as tools/self_collision_speed.py). openarm_mujoco: the
+    pinned checkout the finger collision pieces come from (engine_overrides contact.finger_collision)."""
     import mujoco
 
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    gen = Generator(expansion, out_dir, overrides=overrides)
+    gen = Generator(expansion, out_dir, overrides=overrides, openarm_mujoco=openarm_mujoco)
     root, actuators = gen.build(expansion.name)
     path = out_dir / f"openamrobot_{expansion.name}.xml"
     header = (f" Generated by simulation/tools/generate.py from the combined model, configuration {expansion.name}, "
@@ -511,6 +566,8 @@ def generate(expansion, out_dir, overrides=OVERRIDES):
                    "geoms": model.ngeom - 1, "meshes": model.nmesh, "cameras": model.ncam, "keyframes": model.nkey,
                    "urdf_links": len(gen.urdf.links), "urdf_joints": len(gen.urdf.joints)},
         "actuators": actuators, "keyframes": keys, "derived": gen.derived,
+        "finger_collision": {link: [{"geom": f"{link}__finger_piece_{k}", **p} for k, p in enumerate(v["files"])]
+                             for link, v in gen.finger_pieces.items()},
         "meshes_converted": sorted({m["converted"] for m in gen.mesh_files.values() if m["converted"]}),
         "unsupported": gen.unsupported,
     }

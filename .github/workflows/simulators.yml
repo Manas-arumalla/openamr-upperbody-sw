@@ -142,7 +142,8 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           export PATH="$GITHUB_WORKSPACE/ws/.venv/bin:$PATH"  # the pinned xacro before any ROS copy
           .venv/bin/python src/openamr-upperbody-sw/simulation/tools/generate.py --isaac \
-            --platform-sw src/openamr-platform-sw --openarm-description src/upstream/openarm_description --out build/sim \
+            --platform-sw src/openamr-platform-sw --openarm-description src/upstream/openarm_description \
+            --openarm-mujoco src/upstream/openarm_mujoco --out build/sim \
             | tee generate.jsonl
 
       - name: Simulation tests

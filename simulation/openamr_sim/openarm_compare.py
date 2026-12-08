@@ -135,11 +135,14 @@ def compare(mj, ours_model, upstream_model, configurations=8, seed=0):
             Ib = Rb @ np.diag(upstream_model.body_inertia[bb]) @ Rb.T
             rel = float(np.linalg.norm(Ia - Ib) / np.linalg.norm(Ib))
             row("inertia tensor in arm base frame (relative Frobenius difference)", where, f"{rel:.2e}", "reference", rel <= REL_TOL * 10)
-        # Collision geometry count per body
+        # Collision geometry count per body: geoms that collide (contype or conaffinity), not every geom of the collision group, so
+        # a non-colliding reference geom (the finger's URDF mesh next to upstream's pieces) is not counted.
+        def colliding(model, body):
+            return int(sum(1 for g in range(model.ngeom)
+                           if model.geom_bodyid[g] == body and (model.geom_contype[g] or model.geom_conaffinity[g])))
         for key in a.bodies:
             ba, bb = a.bodies[key], b.bodies[key]
-            na = int(sum(1 for g in range(ours_model.ngeom) if ours_model.geom_bodyid[g] == ba and ours_model.geom_group[g] == 3))
-            nb = int(sum(1 for g in range(upstream_model.ngeom) if upstream_model.geom_bodyid[g] == bb and upstream_model.geom_group[g] == 3))
+            na, nb = colliding(ours_model, ba), colliding(upstream_model, bb)
             row("collision geoms", f"{ours_model.body(ba).name}", na, nb, na == nb)
         # Mimic
         f2a, f2b = a.joints["finger_joint2"], b.joints["finger_joint2"]

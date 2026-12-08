@@ -37,6 +37,10 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | enactic/openarm_mujoco (comparison only) | `1daab06716b779376dbe7f01fb0548f8b539bb35` | `simulation/sim_pins.yaml` |
 | xacro | PyPI wheel `xacro-2.1.1-py3-none-any.whl` (sha256 `c3b330eb...`, module files = ros/xacro tag 2.1.1); lock input `pypi:xacro==2.1.1`. The deb builds `2.1.1-1noble.20260519.011123` and `2.1.1-1noble.20261025.230251` are superseded in the lock history (same module files, same hashes) | `simulation/requirements-xacro.txt`, installed with `pip --require-hashes` |
 | MuJoCo, pinocchio, usd-core, trimesh, pycollada, numpy | exact versions | `simulation/requirements.txt` |
+
+Licences of the Python dependencies (one per line in `simulation/requirements.txt`): MuJoCo Apache-2.0, pinocchio BSD-2-Clause,
+usd-core Apache-2.0 (modified), trimesh MIT, pycollada BSD-3-Clause, SciPy BSD-3-Clause, NumPy BSD-3-Clause, PyYAML MIT, jsonschema
+MIT, pytest MIT; xacro (`simulation/requirements-xacro.txt`) BSD-3-Clause. All are permissive; none is copied into this repository.
 | Isaac Sim | 5.1.0, `nvcr.io/nvidia/isaac-sim:5.1.0` | `engine_overrides.yaml` isaac, `simulation/sim_pins.yaml` |
 
 Locked hashes used here: bp000 `5d9a1b51aadd07b0f074beff37cc7ccacab91ec032eee63c39183ae2b79f40ea`,

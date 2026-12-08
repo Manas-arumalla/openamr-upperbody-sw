@@ -83,6 +83,17 @@ Base: the branch of pull request 69 at `4270e53`. Simulation only: no change to 
   cap, reason) in the record and the summary. Report only, no gate change.
 - `test_baseline1_strict.py`: 5 new tests, 1 updated; 1.2 N in grasp and a touch outside the window fail.
 
+### Changed (21 Nov 2026; simulators, into pull request 69)
+
+- **Review of 6 Dec.** `simulation/tools/self_collision_speed.py` measures steps per second with and without self collision
+  (`mjcf.generate` takes an `overrides` file for it; default unchanged): 1 to 5 % slower with no self contact. The unsupported list has
+  72 entries, not 73 (self collision is modelled). The bounds of the random-configuration test are named as empirical in its message.
+- **Self collision in MuJoCo.** Robot collision geoms now collide with each other, minus the SRDF's disable_collisions pairs
+  (180 excludes, MoveIt's allowed collision matrix) and parent-child pairs. New `contact.mujoco_self_collision` (engine_choice);
+  Gazebo and Isaac keep `common.self_collision` false. Without it 11-12 % of random arm configurations put an arm up to 90 mm
+  inside the column, base or other arm with no contact. All 9 keyframes stay free of self contact; base contact, castor swivel,
+  lift travel and arm holding tests unchanged.
+
 ### Fixed (20 Nov 2026; lift permit waits after a change, review of #94; simulation only)
 
 - `Rig.wait_permit_state(fresh)`: after a permit change the CTL-017 emulator state is read only from the second message
@@ -300,6 +311,18 @@ gripper path). Xacro (pinocchio) and MJCF (MuJoCo) FK agree to 5e-13 mm. Neither
   states cross the codec; the -1.39639 rad reading that stopped the right arm's return move is inside it.
 - **Commanded against actual.** scn03 and scn04 log the trajectory end point against the driver's reading per joint, with
   `*_servo_torque_max` (driver kp times the error) limited to 0.5 N m for required moves. Tests: `test_gravity.py`, `test_command_map.py`.
+
+### Changed (17 Nov 2026; simulators, before merge of pull request 69)
+
+- **Review of 6 Dec.** The datasheet source names the PDF that was read (page 19, SHA-256 recorded), not the product page. The base
+  camera carries the sensor's `resolution` 1280 x 800 (datasheet), and a test checks that 68 degrees vertical gives 94 horizontal.
+- **Base camera.** The MuJoCo `base_camera` moves from `camera_optical_frame` (the legacy `camera_link`, not 2.0 hardware) to
+  `base_camera_color_optical_frame`, the Orbbec Gemini 336L, with fovy 68 degrees from the Gemini 330 Series Datasheet V1.6, Table
+  3-4-5 (was 46.82 from the legacy Gazebo sensor). New override status `datasheet` and a published-document source type in the
+  engine-override schema.
+- **Isaac CI.** The `isaac` job runs only when `ISAAC_GPU_RUNNER` names a GPU runner; without one it is skipped instead of failing
+  on every pull request, and the `mujoco` job (which runs the CPU Isaac checks: import job and USD checker) reports the USD import as
+  BLOCKED in its summary and as a warning annotation. A named runner without a GPU still fails.
 
 ### Changed (15 Nov 2026, 23:59 Kyiv; WS0 repin of the Build 1 scene)
 

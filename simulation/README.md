@@ -2,6 +2,8 @@
 
 MuJoCo and Isaac Sim representations of the combined model, generated from the pinned gazebo expansion (issue #58).
 Everything is in [docs/simulators.md](../docs/simulators.md): what each backend models, the commands, the tests and the findings.
+To generate the models and run the tests, follow [Regenerate](../docs/simulators.md#regenerate): one environment setup, one
+`generate.py` command, one `pytest` command.
 
 | Path | Content |
 |---|---|

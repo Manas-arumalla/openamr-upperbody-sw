@@ -115,6 +115,17 @@ fields of view, and one entry each for collision meshes as convex hulls, anisotr
 colours and the castor joints. Self collision is modelled (minus the SRDF's disabled pairs), so it is no longer an entry. The Isaac job lists its own five (joint friction, castors, Gazebo items, convex hulls,
 wheel torque).
 
+## Finger collision: openarm_mujoco's convex pieces
+
+Each finger collides as the four convex pieces of openarm_mujoco's model (`engine_overrides.yaml` `contact.finger_collision`, option A
+of #111), not as the convex hull of openarm_description's one finger mesh, which is 2.5 times the finger's volume and wedges the jaws
+on the top edge of an object. The generator copies the 16 pieces from the pinned openarm_mujoco checkout (`--openarm-mujoco`), checks
+each against its SHA-256 in `simulation/sim_pins.yaml` and stops on a mismatch; without the checkout it stops as BLOCKED. condim 4
+is upstream's `fingertip` class (torsional friction, so a pinched object cannot pivot about the pinch axis); friction and solref stay
+this model's. The finger's URDF mesh stays in the model as a reference geom that does not collide, so parity still compares it with
+the URDF; the pieces are checked against the pin, and their vertices sit where upstream puts them (worst 2.2e-14 m in the hand frame,
+`test_finger_collision.py`). Gazebo and Isaac keep the URDF mesh: a declared difference. Licence: NOTICE.md.
+
 ## SW-09: finger_joint2
 
 The single-writer map records that `openarm_*_finger_joint2` has no physics constraint with Gazebo's default engine. Here:

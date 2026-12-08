@@ -58,6 +58,17 @@ All notable changes to this repository. Evidence for the description is static a
   cap, reason) in the record and the summary. Report only, no gate change.
 - `test_baseline1_strict.py`: 5 new tests, 1 updated; 1.2 N in grasp and a touch outside the window fail.
 
+### Changed (21 Nov 2026; simulators, into pull request 69)
+
+- **Review of 6 Dec.** `simulation/tools/self_collision_speed.py` measures steps per second with and without self collision
+  (`mjcf.generate` takes an `overrides` file for it; default unchanged): 1 to 5 % slower with no self contact. The unsupported list has
+  72 entries, not 73 (self collision is modelled). The bounds of the random-configuration test are named as empirical in its message.
+- **Self collision in MuJoCo.** Robot collision geoms now collide with each other, minus the SRDF's disable_collisions pairs
+  (180 excludes, MoveIt's allowed collision matrix) and parent-child pairs. New `contact.mujoco_self_collision` (engine_choice);
+  Gazebo and Isaac keep `common.self_collision` false. Without it 11-12 % of random arm configurations put an arm up to 90 mm
+  inside the column, base or other arm with no contact. All 9 keyframes stay free of self contact; base contact, castor swivel,
+  lift travel and arm holding tests unchanged.
+
 ### Fixed (20 Nov 2026; lift permit waits after a change, review of #94; simulation only)
 
 - `Rig.wait_permit_state(fresh)`: after a permit change the CTL-017 emulator state is read only from the second message

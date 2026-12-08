@@ -4,7 +4,7 @@
 
   source /opt/ros/jazzy/setup.bash
   OMP_NUM_THREADS=1 python3 simulation/tools/self_collision_speed.py --platform-sw <checkout at the pin> \
-      --openarm-description <checkout at the pin> [--config bp000] [--runs 7] [--steps 3000]
+      --openarm-description <checkout at the pin> --openarm-mujoco <checkout at the pin> [--config bp000] [--runs 7] [--steps 3000]
 
 Generates the configuration twice from the same locked expansion into a temporary directory: once with engine_overrides.yaml as
 reviewed, once with only contact.mujoco_self_collision set to false. Then it times mj_step from the L1175_home keyframe in two
@@ -29,7 +29,7 @@ from openamr_sim import mjcf  # noqa: E402
 SCENARIOS = {"hold": "L1175_home", "arms_move": "L1175_hands_up"}
 
 
-def models(expansion, out):
+def models(expansion, out, openarm_mujoco=None):
     import mujoco
     ov = yaml.safe_load(pathlib.Path(mjcf.OVERRIDES).read_text())
     ov["contact"]["mujoco_self_collision"]["value"] = False
@@ -37,7 +37,7 @@ def models(expansion, out):
     off.write_text(yaml.safe_dump(ov, sort_keys=False))
     result = {}
     for label, overrides in (("with", mjcf.OVERRIDES), ("without", off)):
-        report = mjcf.generate(expansion, out / label, overrides=overrides)
+        report = mjcf.generate(expansion, out / label, overrides=overrides, openarm_mujoco=openarm_mujoco)
         result[label] = mujoco.MjModel.from_xml_path(str(out / label / report["mjcf"]))
     return result
 
@@ -61,6 +61,7 @@ def main():
     parser.add_argument("--config", default="bp000", choices=sorted(ex.CONFIGURATIONS))
     parser.add_argument("--platform-sw", required=True)
     parser.add_argument("--openarm-description", required=True)
+    parser.add_argument("--openarm-mujoco", help="openarm_mujoco at its pin (the finger collision pieces)")
     parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--steps", type=int, default=3000)
     opts = parser.parse_args()
@@ -73,7 +74,7 @@ def main():
         print(f"BLOCKED: {err}", file=sys.stderr)
         return 3
     with tempfile.TemporaryDirectory() as tmp:
-        m = models(expansion, pathlib.Path(tmp))
+        m = models(expansion, pathlib.Path(tmp), opts.openarm_mujoco)
     out = {"configuration": opts.config, "mujoco": mujoco.__version__, "steps": opts.steps, "runs": opts.runs,
            "timestep_s": m["with"].opt.timestep, "excludes": {k: int(v.nexclude) for k, v in m.items()}}
     for scenario, key in SCENARIOS.items():

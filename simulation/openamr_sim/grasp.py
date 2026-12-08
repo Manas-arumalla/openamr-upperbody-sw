@@ -48,12 +48,14 @@ def build(mujoco, xml_path, fingers="pieces", obj="ordinary", mu=None, priority=
     g.friction = [mu if mu is not None else friction, 0.005, 0.0001]
     g.priority, g.condim = priority, condim
     if fingers == "hull":
+        # The finger's URDF mesh takes over the pieces' collision bits (the robot's, including self collision when it is on).
+        pieces = {g.parent.name: g for g in spec.geoms if "__finger_piece_" in g.name}
+        bits = {name: (g.contype, g.conaffinity) for name, g in pieces.items()}
         for geom in spec.geoms:
             if "__finger_piece_" in geom.name:
                 geom.contype, geom.conaffinity = 0, 0
-            elif geom.name.endswith("__collision_0") and geom.parent.name.split("_")[-1] in ("link1", "link2") \
-                    and "_ee_" in geom.parent.name:
-                geom.contype, geom.conaffinity = 1, 2      # the robot's collision bits (CONTYPE_ROBOT, CONAFFINITY_ROBOT)
+            elif geom.name.endswith("__collision_0") and geom.parent.name in bits:
+                geom.contype, geom.conaffinity = bits[geom.parent.name]
     m = spec.compile()
     return m
 

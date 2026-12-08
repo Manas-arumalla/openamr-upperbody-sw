@@ -275,7 +275,9 @@ class Generator:
             self._geom(body, g, link)
         for cam in self.cameras.get(link, []):
             # ROS optical frame: +z forward, +y down. MuJoCo camera: -z forward, +y up. A half turn about x maps one to the other.
-            ET.SubElement(body, "camera", name=cam["name"], pos="0 0 0", quat="0 1 0 0", fovy=fmt(cam["fovy_deg"]))
+            e = ET.SubElement(body, "camera", name=cam["name"], pos="0 0 0", quat="0 1 0 0", fovy=fmt(cam["fovy_deg"]))
+            if cam.get("resolution"):  # the sensor's pixels, so fovy (vertical) gives the datasheet's horizontal angle
+                e.set("resolution", " ".join(str(int(v)) for v in cam["resolution"]))
         for j in self.urdf.children[link]:
             child = ET.SubElement(body, "body", name=j.child)
             child.set("pos", fmt(j.origin[:3, 3]))
@@ -295,7 +297,8 @@ class Generator:
                 value = self._gazebo_fovy(fovy["from_gazebo_sensor"])
             else:
                 value = fovy["value"]
-            out.setdefault(spec["frame"], []).append({"name": name, "fovy_deg": value})
+            res = spec.get("resolution", {}).get("value")
+            out.setdefault(spec["frame"], []).append({"name": name, "fovy_deg": value, "resolution": res})
         return out
 
     def _gazebo_fovy(self, sensor_name):

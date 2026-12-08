@@ -287,6 +287,18 @@ gripper path). Xacro (pinocchio) and MJCF (MuJoCo) FK agree to 5e-13 mm. Neither
 - **Commanded against actual.** scn03 and scn04 log the trajectory end point against the driver's reading per joint, with
   `*_servo_torque_max` (driver kp times the error) limited to 0.5 N m for required moves. Tests: `test_gravity.py`, `test_command_map.py`.
 
+### Changed (17 Nov 2026; simulators, before merge of pull request 69)
+
+- **Review of 6 Dec.** The datasheet source names the PDF that was read (page 19, SHA-256 recorded), not the product page. The base
+  camera carries the sensor's `resolution` 1280 x 800 (datasheet), and a test checks that 68 degrees vertical gives 94 horizontal.
+- **Base camera.** The MuJoCo `base_camera` moves from `camera_optical_frame` (the legacy `camera_link`, not 2.0 hardware) to
+  `base_camera_color_optical_frame`, the Orbbec Gemini 336L, with fovy 68 degrees from the Gemini 330 Series Datasheet V1.6, Table
+  3-4-5 (was 46.82 from the legacy Gazebo sensor). New override status `datasheet` and a published-document source type in the
+  engine-override schema.
+- **Isaac CI.** The `isaac` job runs only when `ISAAC_GPU_RUNNER` names a GPU runner; without one it is skipped instead of failing
+  on every pull request, and the `mujoco` job (which runs the CPU Isaac checks: import job and USD checker) reports the USD import as
+  BLOCKED in its summary and as a warning annotation. A named runner without a GPU still fails.
+
 ### Changed (15 Nov 2026, 23:59 Kyiv; WS0 repin of the Build 1 scene)
 
 Main `37b93f5` (with #66 in its merged form) merged into this branch. Pins moved: openamr-platform-sw main `0741778` to `69847ab`

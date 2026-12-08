@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """The generated MJCF: what it holds, what it lists as unsupported, and that it is a build product."""
+import math
 import pathlib
 import subprocess
 
@@ -83,3 +84,21 @@ def test_self_collision_uses_the_srdf_matrix(models, overrides):
         assert got == want and len(want) > 100, (name, len(got), len(want))
         robot = [g for g in range(m.ngeom) if m.geom_contype[g] == 1]
         assert robot and all(m.geom_conaffinity[g] & m.geom_contype[g] for g in robot), name
+
+
+def test_base_camera_is_the_gemini_336l(models, overrides):
+    """C9's `base` stream is the Orbbec Gemini 336L on base_camera_link (platform-sw sensors.xacro), not the legacy camera_link
+    (not 2.0 hardware). Its vertical field of view is the datasheet's 68 degrees (Gemini 330 Series Datasheet V1.6, Table 3-4-5)."""
+    spec = overrides["cameras"]["base_camera"]
+    assert spec["frame"] == "base_camera_color_optical_frame"
+    assert spec["fovy"]["status"] == "datasheet" and spec["fovy"]["value"] == 68.0
+    assert overrides["sources"][spec["fovy"]["source"]]["version"] == "V1.6"
+    for name, m in models.items():
+        cam = m.camera("base_camera").id
+        assert m.body(m.cam_bodyid[cam]).name == "base_camera_color_optical_frame", name
+        assert m.cam_fovy[cam] == 68.0, name
+        # The render size is part of the model: at the sensor's 1280 x 800 (16:10) the 68 deg vertical angle is the datasheet's
+        # 94 deg horizontal one, within its +-3 deg tolerance (2 atan(tan(34 deg) * 1.6) = 94.36 deg).
+        assert list(m.cam_resolution[cam]) == [1280, 800], name
+        hfov = math.degrees(2 * math.atan(math.tan(math.radians(m.cam_fovy[cam] / 2)) * 1280 / 800))
+        assert abs(hfov - 94.0) <= 3.0, hfov

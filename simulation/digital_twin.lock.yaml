@@ -1,0 +1,376 @@
+# SPDX-License-Identifier: MIT
+# Digital twin lock: the normalised expansion hashes of the combined model and their inputs. Moved from openAMRobot/audits
+# on 10 Dec 2026 (see moved_from). Change it only with mirror_lock.py and the lock tests; never by hand for a hash.
+schema_version: 1
+status: Proposed
+title: 'OpenAMRobot 2.0 digital twin lock: expansion hashes of the combined model'
+date: '2026-12-10'
+note: The lock of the robot model's expansion, kept next to the model. Moved on 10 Dec 2026 from openAMRobot/audits (commit d54dcf3, digital-twin/phase1/digital_twin.lock.yaml,
+  dated 15 Nov 2026), on the platform lead's decision of 9 Dec 2026 that audits holds audit records only. simulation/expansion_lock.yaml is generated
+  from this file by simulation/tools/mirror_lock.py, and a test checks that it is.
+moved_from:
+  repository: openAMRobot/audits
+  commit: d54dcf338433119b88e38e209e52d97f96a2e835
+  file: digital-twin/phase1/digital_twin.lock.yaml
+  lock_date: '2026-11-15'
+  sections_moved:
+  - upstream
+  - configurations
+  - expansions
+  sections_not_moved: 'repositories, upstream_not_cloned, manifest_pins, documents, toolchain, run_profiles, pr_dependency_graph: audit records,
+    kept in audits'
+  added_here: the 6 combined-model entries and 1 base-model entry for platform-sw 2ac4070 (the rc.1 release platform)
+upstream:
+  openarm_description:
+    full_name: enactic/openarm_description
+    sha: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    pinned_in: upperbody-sw@b15bcb6:ros2/src/openamrobot_upperbody_description/config/upstream_pins.yaml#L12
+  openarm_ros2:
+    full_name: enactic/openarm_ros2
+    sha: 4e837e1d0dae692ff67b560b69d8d281d7a8d4ed
+    pinned_in: upperbody-sw@b15bcb6:ros2/src/openamrobot_upperbody_description/config/upstream_pins.yaml#L13
+configurations:
+  source: upperbody-sw@b15bcb6:ros2/src/openamrobot_upperbody_description/config/upperbody_configuration.yaml#L12-L22
+  baseline:
+    column: dold_v4_350
+    base_plate: bp000
+    head_pitch: hp30
+    base_tilt: bt10
+  lift_positions:
+    note: The lift position is the joint position of lift_joint, not an xacro argument. The expansion and its hash are the same at every lift
+      position. The calibration stops are shoulder heights in the configuration file.
+    source: upperbody-sw@b15bcb6:ros2/src/openamrobot_upperbody_description/config/upperbody_configuration.yaml#L58-L63
+    argument_statement: upperbody-sw@b15bcb6:ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro#L21-L22
+    stops:
+    - L1000
+    - L1175
+    - L1350
+expansions:
+  tool: simulation/tools/reproduce_lock.py recomputes every entry here. The entries up to 15 Nov 2026 were computed with digital-twin/phase1/tools/expand_hashes.py
+    of the audits repository, the same hash definition; the 2ac4070 entries with that tool unchanged (10 Dec 2026).
+  xacro_package_version: pypi:xacro==2.1.1
+  xacro_artifact:
+    status: Proposed
+    requirement: xacro==2.1.1
+    file: xacro-2.1.1-py3-none-any.whl
+    wheel_sha256: c3b330ebd984a3bce6d6482e0047eae5c5333fedd49b30b9b6df863a086b35f7
+    sources_sha256: 02e99edc250a262d517eeafc69a5a74e9d1befdcc22d6ca3e364332d488a4c68
+    upstream: ros/xacro tag 2.1.1, commit 390772abfe1e068f54aed674ce43873229a7db4e; its five module files are identical to the wheel's
+    licence: BSD-3-Clause
+    install: pip install --require-hashes --no-deps --ignore-installed -r <file holding the line "xacro==2.1.1 --hash=sha256:<wheel_sha256>">
+      (upperbody-sw simulation/requirements-xacro.txt), with PyYAML from the ROS install or a pin
+    sources_sha256_definition: SHA-256 over the sorted lines "xacro/<file>\0<sha256 of the file>\n" of the *.py files of the imported xacro module
+    reason: The ROS apt repository replaces each ros-jazzy-xacro build at a Jazzy sync and then no longer serves the old one (20 Nov 2026). A
+      PyPI release file cannot be replaced, and pip checks its hash, so a sync cannot change or remove the xacro behind these hashes.
+  xacro_package_version_history:
+  - version: 2.1.1-1noble.20260519.011123
+    used: 15 Nov 2026, the runs that computed every hash below
+    superseded: '2026-11-20'
+    status: Proposed
+    reason: packages.ros.org no longer serves this build of ros-jazzy-xacro; it serves only 2.1.1-1noble.20261025.230251 (upperbody-sw CI job
+      135820658446, "Version '2.1.1-1noble.20260519.011123' for 'ros-jazzy-xacro' was not found"). Same upstream release 2.1.1, rebuilt at the
+      25 Oct 2026 Jazzy sync.
+    equivalence: 'The hashes below are unchanged; the new build is a lock input only. Evidence (a) CI job 135820658446 (upperbody-sw d3be136,
+      build 2.1.1-1noble.20261025.230251) expanded bp000 gazebo to 5d9a1b51aadd07b0f074beff37cc7ccacab91ec032eee63c39183ae2b79f40ea, the locked
+      hash of PR 66; (b) local, 20 Nov 2026, xacro 2.1.1 from PyPI with this tool unchanged reproduced all 18 combined_model and all 3 base_model
+      entries byte for byte (sha256, bytes, links, joints); (c) upperbody-sw CI on the mirror update (PR 104 7aee835, run 44799160542, job 136506468169)
+      with the new build expanded bp000 and bp050 gazebo, mock and real at its head to the locked hashes. Not checked with the new build in CI:
+      the two pre-PR-66 gazebo hashes (eb26b265..., 12fc2182...), which no current head expands.'
+  - version: 2.1.1-1noble.20261025.230251
+    used: 20 Nov 2026, upperbody-sw CI runs 44799160542 and 44800504645 (apt build served after the 25 Oct 2026 Jazzy sync)
+    superseded: '2026-11-21'
+    status: Proposed
+    reason: Replaced by the hash-pinned PyPI wheel of the same release (xacro_artifact), so the next Jazzy sync cannot remove the lock input again.
+      Same upstream release 2.1.1; the hashes below are unchanged.
+    equivalence: 'The hashes below are unchanged. Evidence (a) upperbody-sw diagnostic run 44838249316 attempt 3, job 136641579876 (scratch branch
+      diag/xacro-pin-probe-20261121, 21 Nov 2026): the module files of this deb build and of the wheel have the same sources_sha256 02e99edc250a262d517eeafc69a5a74e9d1befdcc22d6ca3e364332d488a4c68
+      (five files, xacro 2.1.1); (b) local, 21 Nov 2026, the wheel installed with --require-hashes reproduced all 18 combined_model and all 3
+      base_model entries byte for byte; (c) the upperbody-sw lock-reproduction CI job on PR 104 recomputes all 21 entries with the wheel (job
+      ID in xacro_artifact.evidence).'
+  normalisation: banner line removed; prefix path replaced by $PREFIX
+  command: source /opt/ros/jazzy/setup.bash && PATH=<venv with the xacro_artifact installed>/bin:$PATH python3 digital-twin/phase1/tools/expand_hashes.py
+    --clones <dir of product clones> --upstream <dir of enactic clones>
+  note: 'Run twice on 15 Nov 2026 with identical output. PR #65 does not touch the xacro tree, so its hashes equal main. PR #66 changes only the
+    gazebo profile. The combined model reads platform-sw at the pin 8e7a454, not at main and not at PR #105; no combined expansion with PR #105
+    exists at the recorded SHAs.'
+  combined_model:
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: mock
+    sha256: da3b484779b57cff168a7320c20a069c171bb1ad3418b86c2ced5d0405c14aec
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: gazebo
+    sha256: eb26b265af9e8dfb2eca681c67a5f71ebaf06076aab86c8a1448f3d5e997edbf
+    bytes: 100813
+    links: 67
+    joints: 83
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: real
+    sha256: 9632d21897d630eea6bf479012e901b87cb66fa7bbe9cc2afa8341321782f932
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: mock
+    sha256: 8ed11ae357a77d9d5ffdc0171783a6ab22e3afe6cfe1f9d09b0631306d68eb64
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: gazebo
+    sha256: 12fc21827975896ea89312572d4fed330c6b716ba4894967b63557783583ff7f
+    bytes: 100813
+    links: 67
+    joints: 83
+  - source: upperbody-sw main
+    sha: b15bcb679d49de1720ae8ef8c9c656062b02294c
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: real
+    sha256: 79a2815883f847466fdcfcf9e49be3a6a6b65e458852622f4d2442c761e0bcc2
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: mock
+    sha256: da3b484779b57cff168a7320c20a069c171bb1ad3418b86c2ced5d0405c14aec
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: gazebo
+    sha256: eb26b265af9e8dfb2eca681c67a5f71ebaf06076aab86c8a1448f3d5e997edbf
+    bytes: 100813
+    links: 67
+    joints: 83
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: real
+    sha256: 9632d21897d630eea6bf479012e901b87cb66fa7bbe9cc2afa8341321782f932
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: mock
+    sha256: 8ed11ae357a77d9d5ffdc0171783a6ab22e3afe6cfe1f9d09b0631306d68eb64
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: gazebo
+    sha256: 12fc21827975896ea89312572d4fed330c6b716ba4894967b63557783583ff7f
+    bytes: 100813
+    links: 67
+    joints: 83
+  - source: 'upperbody-sw PR #65'
+    sha: e3b5cb878baa7a130a5014061c1070911e619d5f
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: real
+    sha256: 79a2815883f847466fdcfcf9e49be3a6a6b65e458852622f4d2442c761e0bcc2
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: mock
+    sha256: da3b484779b57cff168a7320c20a069c171bb1ad3418b86c2ced5d0405c14aec
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: gazebo
+    sha256: 5d9a1b51aadd07b0f074beff37cc7ccacab91ec032eee63c39183ae2b79f40ea
+    bytes: 101629
+    links: 67
+    joints: 83
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: real
+    sha256: 9632d21897d630eea6bf479012e901b87cb66fa7bbe9cc2afa8341321782f932
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: mock
+    sha256: 8ed11ae357a77d9d5ffdc0171783a6ab22e3afe6cfe1f9d09b0631306d68eb64
+    bytes: 100613
+    links: 67
+    joints: 85
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: gazebo
+    sha256: 4d21210ed0b2628f9c11be6312e81b33c58246be7ef8231084d3b6ef3c53eb8a
+    bytes: 101629
+    links: 67
+    joints: 83
+  - source: 'upperbody-sw PR #66'
+    sha: 6fe5e9cc02a9f5408a875a4b5a43c42655add982
+    platform_sw_pin: 8e7a45428d06b015cdf488ca8e182c450039afbc
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: real
+    sha256: 79a2815883f847466fdcfcf9e49be3a6a6b65e458852622f4d2442c761e0bcc2
+    bytes: 101302
+    links: 67
+    joints: 84
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: mock
+    sha256: 7eaa9a96b6a06f1878cd922cfe7508240085d93c9b2fae4573b3a9ae9c8b62f2
+    bytes: 99941
+    links: 67
+    joints: 85
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: gazebo
+    sha256: 3731aab940bee16960dce0dea9e120bb6e49a0789b3fba3d4cacdcadb187dfe1
+    bytes: 100957
+    links: 67
+    joints: 83
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: real
+    sha256: 957d444732024578efbde6c477f5a42e840386f5c15301c9bdb4623167964e41
+    bytes: 100630
+    links: 67
+    joints: 84
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: mock
+    sha256: 29e9f999e6ff18d231e6092d844bc5e93e06f57b2e2a075789fa66a68f4ea9b5
+    bytes: 99941
+    links: 67
+    joints: 85
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: gazebo
+    sha256: fecaa6dcf89d95c051a57260da8e2865efbf72c6de77171935bd81436b6e1180
+    bytes: 100957
+    links: 67
+    joints: 83
+  - source: upperbody-sw platform pin move (2ac4070)
+    sha: 8fbae672fc43e319caf041de4a2fcc9da1c96648
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: real
+    sha256: 764042a5f9b38e11ea10225f00f21fa47c0f5c004a97880abf4a94a994c6749a
+    bytes: 100630
+    links: 67
+    joints: 84
+  base_model:
+  - source: platform-sw main
+    sha: 07417783bb602c233f7011599dc12e4d81e38a04
+    file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
+    arguments: defaults
+    sha256: 6d6b2bf35b1c3c1ffe09e1ce9b348534cf0220ce3bd26a26d64c63cd0b825fb0
+    bytes: 38539
+    links: 25
+    joints: 24
+  - source: 'platform-sw PR #105'
+    sha: acc427d7ad9b1f90591011f1824d470a9a3fd883
+    file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
+    arguments: defaults
+    sha256: 9eaeef509707b85ddc7e9a06eb8a6556ebe861a9d9fdfcd9de03c21a0b7a2cda
+    bytes: 47736
+    links: 25
+    joints: 24
+  - source: 'platform-sw PR #138'
+    sha: 9be73229ad60a41a9ba1419d15527199f58c5b41
+    file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
+    arguments: defaults
+    sha256: 84a1f1dd4d13f2a9e3c490f4ae548ded4753a1bd17eb98df2863713de296759f
+    bytes: 40361
+    links: 25
+    joints: 24
+  - source: platform-sw 2ac4070 (rc.1 release manifest)
+    sha: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
+    arguments: defaults
+    sha256: 5b83ce50083269c6ca133baef432fba52d50ed71a8f002cc0e832cf41a101d77
+    bytes: 39689
+    links: 25
+    joints: 24
+  docs_copies:
+  - file: docs@852c32c:docs/assets/roadmap/model/combined_robot.urdf
+    file_sha256: c803a85c0aa48855cf7e0f3dccab421e45523bdca6c75a87149c7ad55b686cde
+    note: Raw file hash of the copy in docs, expanded elsewhere from an earlier upperbody-sw head. Not comparable with the normalised hashes above.
+  - file: docs@852c32c:docs/assets/roadmap/model/combined_robot_bp050.urdf
+    file_sha256: 0709c879d560cbbe879e2418ce30f842542f12d7a3cb9eb98547bbf672006776
+    note: As above, bp050.

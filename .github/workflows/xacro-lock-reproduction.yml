@@ -10,6 +10,7 @@ on:
     paths:
       - .github/workflows/xacro-lock-reproduction.yml
       - simulation/requirements-xacro.txt
+      - simulation/digital_twin.lock.yaml
       - simulation/expansion_lock.yaml
       - simulation/openamr_sim/expand.py
       - simulation/tools/reproduce_lock.py

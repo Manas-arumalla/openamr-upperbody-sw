@@ -12,8 +12,11 @@ All notable changes to this repository. Evidence for the description is static a
   changes. README, `docs/simulators.md`, `mass_provenance.yaml` and `test_mass_export_source.py` state the new pin.
 - `sim.launch.py`: spawn height 0.0 (was 0.002, the 0.100 radius), as in the diagnostic commit `c1ddc1a` that passed a7 (#145).
 - `test_mujoco_parity.py`: the wheel-radius mutation scales the radius instead of setting 0.098, the new stated value.
-- Measured with the lock check off (the new pin has no lock entry yet): 92 passed; the 9 expansion-lock tests and the Isaac
-  `check_usd` test fail as NotLocked until audits re-locks. MuJoCo base at rest: 0.19 mm, 0.14 degrees (was 1.82 mm, 0.59 degrees).
+- **The lock moves here.** `simulation/digital_twin.lock.yaml` holds the model sections of the digital-twin lock (moved from
+  openAMRobot/audits `d54dcf3` on the platform lead's decision of 9 Dec 2026; the audit records stay in audits), with 6 combined-model
+  entries and 1 base-model entry for `2ac4070`. `mirror_lock.py` reads it by default and records its SHA-256 in the mirror;
+  `test_lock_file.py` checks the mirror against it. `reproduce_lock.py`: 28 of 28 entries identical.
+- Simulation suite at `2ac4070`, lock check on: 114 passed. MuJoCo base at rest: 0.19 mm, 0.14 degrees (was 1.82 mm, 0.59 degrees).
 
 ### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
 

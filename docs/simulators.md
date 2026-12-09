@@ -9,11 +9,12 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 
 - **One source.** Every backend file is generated from `combined_robot.xacro` with `hardware_profile:=gazebo` for a named
   configuration (`bp000`, `bp050`). That is the text Gazebo gets. Its SHA-256 is checked against the digital-twin lock before
-  anything is written (`simulation/expansion_lock.yaml`, a mirror of `digital-twin/phase1/digital_twin.lock.yaml` in
-  openAMRobot/audits at `d54dcf3`, audits #91, Proposed). A different hash for the same inputs stops the generator (exit 2). When the description files
+  anything is written (`simulation/expansion_lock.yaml`, generated from the lock `simulation/digital_twin.lock.yaml` by
+  `simulation/tools/mirror_lock.py`; `test_lock_file.py` checks that the mirror comes from exactly that file). The lock moved here from
+  openAMRobot/audits (`d54dcf3`) on 10 Dec 2026 with its model sections only; audits keeps audit records. A different hash for the same inputs stops the generator (exit 2). When the description files
   differ from every locked commit, the result counts only if the hash is the locked one for the same configuration, pins and xacro
   build; the status then reads `hash in lock, inputs changed (... re-lock pending)`, never `matches lock`. Otherwise the generator
-  stops (exit 3, BLOCKED). On PR #66 head `5adeba3` the status is the second one: re-lock in audits is pending.
+  stops (exit 3, BLOCKED). On PR #66 head `5adeba3` the status is the second one: a re-lock of the description digest is pending.
 - **Lift position is joint state.** It is never an xacro argument. MuJoCo gets one keyframe per lift stop (L1000, L1175, L1350, from
   the SRDF, cross-checked with the shoulder heights of `upperbody_configuration.yaml`). One hash covers every lift position.
 - **Generated files are build products.** MJCF, converted meshes, Isaac jobs and USD go to `build/` (git-ignored). They are never
@@ -77,10 +78,11 @@ Tests (each checkout at its pin; a missing one fails as BLOCKED):
 OPENAMR_PLATFORM_SW=<pin> OPENAMR_PLATFORM_SW_MAIN=<#135 commit> OPENARM_DESCRIPTION=<pin> OPENARM_ROS2=<pin> OPENARM_MUJOCO=<pin> .venv/bin/python -m pytest -p no:cacheprovider simulation/tests
 ```
 
-Refresh the lock mirror after audits re-locks (never by hand):
+A new lock entry goes into `simulation/digital_twin.lock.yaml`, computed with the hash definition of `openamr_sim/expand.py`; then
+regenerate the mirror (never by hand) and check every entry with `reproduce_lock.py` below:
 
 ```bash
-.venv/bin/python simulation/tools/mirror_lock.py --lock <audits>/digital-twin/phase1/digital_twin.lock.yaml --audits-commit <sha> --clone . --platform-sw <clone> --openarm-description <pin>
+.venv/bin/python simulation/tools/mirror_lock.py --clone . --platform-sw <clone> --openarm-description <pin>
 ```
 
 CI: `.github/workflows/simulators.yml`, job `mujoco` on every pull request (it also runs the CPU Isaac checks: import job and USD checker). Job `isaac` runs only on the GPU runner named by `ISAAC_GPU_RUNNER`; without one it is skipped and the `mujoco` job reports the USD import as BLOCKED (summary and warning annotation).

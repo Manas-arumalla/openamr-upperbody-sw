@@ -34,7 +34,7 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | openamr-platform-sw (wheel friction, #135) | `07417783bb602c233f7011599dc12e4d81e38a04` | `engine_overrides.yaml` sources |
 | enactic/openarm_description | `14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831` | `config/upstream_pins.yaml` |
 | enactic/openarm_ros2 (gripper gains) | `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | `config/upstream_pins.yaml` |
-| enactic/openarm_mujoco (comparison only) | `1daab06716b779376dbe7f01fb0548f8b539bb35` | `simulation/sim_pins.yaml` |
+| enactic/openarm_mujoco (finger collision pieces, generation input; arm comparison) | `1daab06716b779376dbe7f01fb0548f8b539bb35` | `simulation/sim_pins.yaml` |
 | xacro | PyPI wheel `xacro-2.1.1-py3-none-any.whl` (sha256 `c3b330eb...`, module files = ros/xacro tag 2.1.1); lock input `pypi:xacro==2.1.1`. The deb builds `2.1.1-1noble.20260519.011123` and `2.1.1-1noble.20261025.230251` are superseded in the lock history (same module files, same hashes) | `simulation/requirements-xacro.txt`, installed with `pip --require-hashes` |
 | MuJoCo, pinocchio, usd-core, trimesh, pycollada, numpy | exact versions | `simulation/requirements.txt` |
 | Isaac Sim | 5.1.0, `nvcr.io/nvidia/isaac-sim:5.1.0` | `engine_overrides.yaml` isaac, `simulation/sim_pins.yaml` |
@@ -64,7 +64,7 @@ python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r simulat
 ```
 
 ```bash
-.venv/bin/python simulation/tools/generate.py --isaac --platform-sw <platform-sw at the pin> --openarm-description <openarm_description at the pin> --out build/sim
+.venv/bin/python simulation/tools/generate.py --isaac --platform-sw <platform-sw at the pin> --openarm-description <openarm_description at the pin> --openarm-mujoco <openarm_mujoco at the pin> --out build/sim
 ```
 
 Output per configuration: `build/sim/<config>/openamrobot_<config>.xml` (robot, floor, light, cameras, keyframes),
@@ -269,7 +269,7 @@ source /opt/ros/jazzy/setup.bash
 ```
 
 ```bash
-.venv/bin/python simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --out build/sim
+.venv/bin/python simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --openarm-mujoco <pin checkout> --out build/sim
 ```
 
 ```bash

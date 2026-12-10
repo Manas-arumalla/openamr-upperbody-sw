@@ -135,3 +135,18 @@ def test_range_sign_change_is_detected_in_mujoco(expansions, generated):
     e = expansions["bp000"]
     r, _, _ = gc.compare(gc.MujocoHands(mujoco, m), gc.UrdfHands(URDF(e.text), e.package_dirs), TOL)
     assert {f["parameter"] for f in r.failures} >= {"gripper.range", "gripper.convention"}, r.failures
+
+
+def test_gap_reads_the_urdf_mesh_when_it_does_not_collide(expansions, generated):
+    """The finger's URDF collision mesh is found by name, not by its contact bits. Option A of #111 keeps that mesh as a non-colliding
+    reference geom and collides with openarm_mujoco's pieces; the gap must still be the URDF mesh's. Here the four finger meshes'
+    contacts are switched off, and the gaps must stay equal to the URDF's."""
+    m = mujoco.MjModel.from_xml_path(str(generated["bp000"]["xml"]))
+    fingers = {m.jnt_bodyid[m.joint(j).id] for s in gc.SIDES for j in (gc.leader(s), gc.follower(s))}
+    off = [g for g in range(m.ngeom) if m.geom_bodyid[g] in fingers and "__collision_" in (m.geom(g).name or "")]
+    assert len(off) == 4, off
+    m.geom_contype[off] = 0
+    m.geom_conaffinity[off] = 0
+    e = expansions["bp000"]
+    r, _, _ = gc.compare(gc.MujocoHands(mujoco, m), gc.UrdfHands(URDF(e.text), e.package_dirs), TOL)
+    assert not r.failures, r.failures

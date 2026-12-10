@@ -126,7 +126,9 @@ class MujocoHands:
         return float(c[0] + c[1] * q + c[2] * q ** 2 + c[3] * q ** 3 + c[4] * q ** 4)
 
     def points_now(self, side, d):
-        """Finger collision mesh vertices in the hand frame for the state in d (after kinematics)."""
+        """Vertices of the finger's URDF collision mesh (geoms `<link>__collision_<i>`) in the hand frame for the state in d (after
+        kinematics). Selected by name, not by contact bits: a model may keep the URDF mesh as a non-colliding reference geom and collide
+        with other geometry (finger pieces, option A of #111). The comparison stays like for like with the URDF and the SDF."""
         m = self.m
         hb = m.body(hand(side)).id
         HR, Hp = d.xmat[hb].reshape(3, 3), d.xpos[hb]
@@ -135,14 +137,14 @@ class MujocoHands:
             body = m.jnt_bodyid[m.joint(jn).id]
             pts = []
             for g in range(m.ngeom):
-                if m.geom_bodyid[g] != body or not (m.geom_contype[g] or m.geom_conaffinity[g]):
+                if m.geom_bodyid[g] != body or not (m.geom(g).name or "").startswith(f"{m.body(body).name}__collision_"):
                     continue
                 assert m.geom_type[g] == self.mj.mjtGeom.mjGEOM_MESH, m.geom(g).name
                 k = m.geom_dataid[g]
                 v = m.mesh_vert[m.mesh_vertadr[k]:m.mesh_vertadr[k] + m.mesh_vertnum[k]].astype(float)
                 world = v @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g]
                 pts.append((world - Hp) @ HR)
-            assert pts, f"{m.body(body).name}: no collision geom"
+            assert pts, f"{m.body(body).name}: no URDF collision geom"
             out.append(np.vstack(pts))
         return out
 

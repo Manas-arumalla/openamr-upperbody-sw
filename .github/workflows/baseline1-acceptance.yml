@@ -87,7 +87,12 @@ env:
   # RC.1 FINAL PIN (26 Nov 2026): ddd20ab = openamr-platform-sw branch release/2.0.0-rc.1, that is 334e0ad plus the
   # documentation-only publication cleanup #210 (README.md, STATE.md, one file under docs/). Platform main is not
   # used for rc.1: it contains #204, which is outside the candidate.
-  PLATFORM_SW_SHA: ddd20ab3a85d98bb78c4c5f014952c4a0717ef92
+  # RC.2 PIN (10 Dec 2026): 2ac4070 = the head of openamr-platform-sw branch release/2.0.0-rc.1, that is ddd20ab plus
+  # #211 (4948644: SIL effective track 0.411 m, the odometry calibration of the twin) and 2ac4070 (the SIL protocol test
+  # count); not platform main (#204). The same commit as config/upstream_pins.yaml openamr_platform_sw (upperbody-sw #158),
+  # so the description, the scene tests and this mission use one platform commit. scn07 (cancel and resume, not
+  # supported in rc.1) failed 3 of 3 at 0.411 (platform #207).
+  PLATFORM_SW_SHA: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
   # openamrobot-interfaces main 50ed777: openamr_nav_msgs with StopState, which #167's node imports from 99ec17f on
   # (the same pin as openamr-platform-sw station-alignment-tests.yml).
   INTERFACES_SHA: 50ed777be7990edbd3465f33fd97a158e7e3b88b

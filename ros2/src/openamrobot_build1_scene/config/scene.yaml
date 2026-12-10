@@ -14,7 +14,7 @@ sources:
   UC1: "Use Case 1 Requirements Baseline rev18.6 (8 Nov 2026), read in audits audit/2026-09-28 at 6b13302"
   M-01: "M-01 Mechanical CAD Design Work Package rev19.10, read in audits audit/2026-09-28 at 6b13302"
   E-01: "E-01 Safety and Power Distribution Baseline rev1.8, read in audits audit/2026-09-28 at 6b13302"
-  PLATFORM: "openamr-platform-sw ddd20ab on release/2.0.0-rc.1 (334e0ad plus the documentation-only cleanup #210); 334e0ad is the frozen rc.1 candidate d4efb5c (Alex GO, 24 Nov 2026: main with #202 and #205) plus the #180 licence metadata; before that c42a972 (#164 merged), and before that head of platform #187 (main f45b9cc merged into the #182 head c8b9e6f, one default tree per action), was main 69847ab (openamrobot_description, openamrobot_docking, openamrobot_nav2)"
+  PLATFORM: "openamr-platform-sw 2ac4070 on release/2.0.0-rc.1 (rc.2, 10 Dec 2026: ddd20ab plus #211, SIL effective track 0.411 m, and the SIL protocol test count); before that ddd20ab on release/2.0.0-rc.1 (334e0ad plus the documentation-only cleanup #210); 334e0ad is the frozen rc.1 candidate d4efb5c (Alex GO, 24 Nov 2026: main with #202 and #205) plus the #180 licence metadata; before that c42a972 (#164 merged), and before that head of platform #187 (main f45b9cc merged into the #182 head c8b9e6f, one default tree per action), was main 69847ab (openamrobot_description, openamrobot_docking, openamrobot_nav2)"
 
 # The baseline states work heights, the robot envelope and a parking distance.
 # It states no aisle width, no shelf depth, no tote size and no floor friction. Those are estimated here.

@@ -14,14 +14,14 @@ pins:
     sha: "d1515b194a22a8801209453bd5f9646058838020"
     use: "read only: the actuator ledger. Not merged, nothing here reads it"
   platform_sw_main:
-    sha: "ddd20ab3a85d98bb78c4c5f014952c4a0717ef92"
-    use: "checked out as openamr-platform-sw for the scene tests and arm diagnostics, the same commit as platform_sw_sil and PLATFORM_SW_SHA. rc.1: openamr-platform-sw ddd20ab (26 Nov 2026, branch release/2.0.0-rc.1: 334e0ad plus the documentation-only cleanup #210). 334e0ad (25 Nov 2026) is the frozen rc.1 candidate d4efb5c (Alex GO, 24 Nov 2026: main with #202 and #205) plus the #180 licence metadata. Earlier pins: d4efb5c; c42a972, the merge commit of #164 (ros2 tree ab4e231); before that the head of openamr-platform-sw #187, main f45b9cc (#90 command chain) merged into the Baseline 1 line at #182 c8b9e6f, one default tree per action"
+    sha: "2ac40702deaf3533f9612a1e05d1ea9bb41b996c"
+    use: "checked out as openamr-platform-sw for the scene tests and arm diagnostics, the same commit as platform_sw_sil, PLATFORM_SW_SHA and openamrobot_upperbody_description config/upstream_pins.yaml openamr_platform_sw. rc.2 (10 Dec 2026): 2ac4070 on release/2.0.0-rc.1 = ddd20ab plus #211 (4948644, SIL effective track 0.411 m) and 2ac4070 (SIL protocol test count). rc.1: openamr-platform-sw ddd20ab (26 Nov 2026, branch release/2.0.0-rc.1: 334e0ad plus the documentation-only cleanup #210). 334e0ad (25 Nov 2026) is the frozen rc.1 candidate d4efb5c (Alex GO, 24 Nov 2026: main with #202 and #205) plus the #180 licence metadata. Earlier pins: d4efb5c; c42a972, the merge commit of #164 (ros2 tree ab4e231); before that the head of openamr-platform-sw #187, main f45b9cc (#90 command chain) merged into the Baseline 1 line at #182 c8b9e6f, one default tree per action"
   platform_sw_pr145:
     sha: "8c5bd52fcb534f54c67d6e1801d36be9e5c775fd"
     use: "provisional: only the package ros2/src/openamrobot_sil is checked out and built, and docs/architecture/sil-topology.md is followed. Contains #141 9913d87, #144 53a69e9 (late SDO reply fix) and main 69847ab"
   platform_sw_sil:
-    sha: "ddd20ab3a85d98bb78c4c5f014952c4a0717ef92"
-    use: "the package ros2/src/openamrobot_sil and the platform packages of the mission. rc.1: openamr-platform-sw ddd20ab (334e0ad plus the documentation-only cleanup #210; 334e0ad is d4efb5c plus the #180 licence metadata), as platform_sw_main"
+    sha: "2ac40702deaf3533f9612a1e05d1ea9bb41b996c"
+    use: "the package ros2/src/openamrobot_sil and the platform packages of the mission. rc.2: 2ac4070, as platform_sw_main. rc.1: openamr-platform-sw ddd20ab (334e0ad plus the documentation-only cleanup #210; 334e0ad is d4efb5c plus the #180 licence metadata), as platform_sw_main"
   platform_sw_pr139:
     sha: "69847ab7c9c6cd49b3022dc1a62f86c044ba10ff"
     use: "merged on platform main (squash): openamrobot_sil without Renode. Never merge #139 again"

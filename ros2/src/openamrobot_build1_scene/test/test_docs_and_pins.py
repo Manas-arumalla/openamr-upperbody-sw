@@ -165,6 +165,11 @@ def test_the_scene_tests_build_openamrobot_sil_with_the_clock_contract():
     with open(os.path.join(REPOSITORY, ".github", "workflows", "baseline1-acceptance.yml"), encoding="utf-8") as f:
         acceptance = yaml.safe_load(f)
     assert pins["platform_sw_sil"]["sha"] == acceptance["env"]["PLATFORM_SW_SHA"]
+    # One platform commit for the description and the mission (rc.2): the pin the combined model is built against.
+    with open(os.path.join(REPOSITORY, "ros2", "src", "openamrobot_upperbody_description", "config", "upstream_pins.yaml"),
+              encoding="utf-8") as f:
+        description = yaml.safe_load(f)["pins"]
+    assert pins["platform_sw_sil"]["sha"] == description["openamr_platform_sw"]
     for name in ("build1-scene-tests.yml", "build1-arm-diagnostics.yml"):
         with open(os.path.join(REPOSITORY, ".github", "workflows", name), encoding="utf-8") as f:
             text = f.read()

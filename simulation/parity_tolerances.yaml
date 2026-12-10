@@ -45,6 +45,10 @@ parameters:
     abs: 1.0e-9
     unit: rad or m
     source_precision: {value: 1.0e-5, note: "upstream joint limits are stated to 1e-5 rad at the finest (0.17453), the lift stroke to 1 mm"}
+  joint_limit_velocity:
+    abs: 1.0e-9
+    unit: rad/s or m/s
+    source_precision: {value: 1.0e-4, note: "upstream velocity limits are stated to 1e-4 rad/s at the finest (5.4454), the lift to 1 mm/s (0.018)"}
   joint_limit_effort:
     abs: 1.0e-9
     unit: N*m or N

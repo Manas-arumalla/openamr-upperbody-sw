@@ -150,7 +150,7 @@ class GazeboParity:
             else:
                 r.near("limits.position", j.name, [j.lower, j.upper], [a.lower(), a.upper()], t["joint_limit_position"]["abs"])
             for key, ref, got, tol in (("limits.effort", j.effort, a.effort(), t["joint_limit_effort"]["abs"]),
-                                       ("limits.velocity", j.velocity, a.max_velocity(), t["joint_limit_position"]["abs"])):
+                                       ("limits.velocity", j.velocity, a.max_velocity(), t["joint_limit_velocity"]["abs"])):
                 if ref is None or not math.isfinite(ref):  # no <limit> in the URDF: SDF leaves it unlimited
                     r.check(key, j.name + " (not stated)", math.isinf(got), "unlimited", got)
                 else:

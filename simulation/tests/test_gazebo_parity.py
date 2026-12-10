@@ -74,7 +74,7 @@ def friction_commit_expansion(platform_sw_main, openarm_description, monkeypatch
     return ex.expand("bp000", platform_sw_main, openarm_description, check_lock=False).text
 
 
-@pytest.mark.xfail(strict=True, reason=(
+@pytest.mark.xfail(strict=True, reason=(  # tracking: platform-sw #218 (base_link), upperbody-sw #145 (platform pin)
     "Measured 4 Dec 2026 at the platform pin 8e7a454: 20 of the friction checks fail in bp000. Every robot collision Gazebo gets has "
     "sdformat's default friction mu = mu2 = 1, slip 0: the expansion states friction as <surface> blocks under <gazebo reference>, which "
     "sdformat copies under <link>, where gz-sim never reads them. Drive wheels: stated mu 1.5, mu2 0.5, slip 0.001, fdir1 1 0 0; castor "

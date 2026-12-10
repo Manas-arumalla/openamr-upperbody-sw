@@ -12,7 +12,11 @@ states the vertical angle (fovy) and, when the camera carries a resolution, its 
 """
 import math
 
-PAIRS = {"base_camera": "camera_sensor"}  # MuJoCo camera -> Gazebo sensor of the same camera
+# MuJoCo camera -> the frames a Gazebo sensor of the same camera is mounted on, and the legacy sensor used when none is. platform-sw
+# #53 (merged 7 Dec 2026, after the pins 8e7a454 and 2ac4070) adds the Gemini 336L as `gemini_rgbd_sensor` (type rgbd_camera) on
+# base_camera_link; before it, the base camera's only Gazebo sensor is `camera_sensor` on the legacy camera_link.
+PAIRS = {"base_camera": {"frames": ("base_camera_link", "base_camera_color_optical_frame"), "legacy": "camera_sensor"}}
+CAMERA_TYPES = ("CAMERA", "RGBD_CAMERA", "DEPTH_CAMERA")
 
 
 def _vertical(horizontal, width, height):
@@ -33,11 +37,13 @@ def gazebo(sdf_text):
         link = model.link_by_index(i)
         for k in range(link.sensor_count()):
             sensor = link.sensor_by_index(k)
-            if sensor.type() != sdf.Sensortype.CAMERA:
+            kind = next((t for t in CAMERA_TYPES if sensor.type() == getattr(sdf.Sensortype, t)), None)
+            if kind is None:
                 continue
             c = sensor.camera_sensor()
             h, w, hh = c.horizontal_fov().radian(), c.image_width(), c.image_height()
-            out[sensor.name()] = {"frame": sensor.pose_relative_to() or link.name(), "horizontal_rad": h, "width": w, "height": hh,
+            out[sensor.name()] = {"type": kind.lower(), "frame": sensor.pose_relative_to() or link.name(), "horizontal_rad": h,
+                                  "width": w, "height": hh,
                                   "vertical_rad": _vertical(h, w, hh)}
     return out
 
@@ -55,12 +61,23 @@ def mujoco(m):
     return out
 
 
+def pair(camera, gz):
+    """The Gazebo sensor of MuJoCo camera `camera`: one mounted on the camera's own frames if there is one, else the legacy sensor."""
+    spec = PAIRS.get(camera)
+    if spec is None:
+        return None
+    mounted = sorted(n for n, g in gz.items() if g["frame"] in spec["frames"])
+    if mounted:
+        return mounted[0]
+    return spec["legacy"] if spec["legacy"] in gz else None
+
+
 def compare(gz, mj, tolerance_rad):
     """Per MuJoCo camera: the Gazebo sensor it pairs with and whether the vertical angles agree within tolerance_rad."""
     rows = {}
     for name, cam in sorted(mj.items()):
-        sensor = PAIRS.get(name)
-        if sensor is None or sensor not in gz:
+        sensor = pair(name, gz)
+        if sensor is None:
             rows[name] = {"mujoco": cam, "gazebo": None, "same": None, "note": "no Gazebo camera sensor"}
             continue
         g = gz[sensor]

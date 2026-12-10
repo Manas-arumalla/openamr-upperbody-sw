@@ -60,3 +60,39 @@ def test_changed_mujoco_angle_is_seen(sdformat_ready, expansions, generated):
     gz = cf.gazebo(expansions["bp000"].text)
     m.cam_fovy[m.camera("base_camera").id] = math.degrees(gz["camera_sensor"]["vertical_rad"]) + 1.0
     assert cf.compare(gz, cf.mujoco(m), TOL)["base_camera"]["same"] is False
+
+
+def _with_sensor(urdf_text, name, kind, frame, horizontal):
+    """The SDF of `urdf_text` with one more camera-like sensor: a copy of `camera_sensor` renamed, retyped, remounted and re-angled."""
+    import copy
+    from openamr_sim.gazebo_parity import to_sdf_text
+    root = ET.fromstring(to_sdf_text(urdf_text))
+    for link in root.iter("link"):
+        legacy = [s for s in link.findall("sensor") if s.get("name") == "camera_sensor"]
+        if legacy:
+            extra = copy.deepcopy(legacy[0])
+            extra.set("name", name)
+            extra.set("type", kind)
+            extra.find("pose").set("relative_to", frame)
+            extra.find("camera/horizontal_fov").text = repr(horizontal)
+            link.append(extra)
+            return ET.tostring(root, encoding="unicode")
+    raise AssertionError("no camera_sensor in the SDF")
+
+
+@pytest.mark.parametrize("kind", ["rgbd_camera", "depth_camera", "camera"])
+def test_sensor_on_the_base_camera_frame_is_paired(sdformat_ready, expansions, models, kind):
+    """platform-sw #53 mounts the Gemini 336L as `gemini_rgbd_sensor` (rgbd_camera) on base_camera_link: base_camera pairs with it, not
+    with the legacy camera_sensor, whatever the camera type. The angle differs from the legacy one so a wrong pairing is visible."""
+    gz = cf.gazebo(_with_sensor(expansions["bp000"].text, "gemini_rgbd_sensor", kind, "base_camera_link", 1.2))
+    assert set(gz) == {"camera_sensor", "gemini_rgbd_sensor"}, sorted(gz)
+    assert gz["gemini_rgbd_sensor"]["type"] == kind and gz["camera_sensor"]["type"] == "camera"
+    row = cf.compare(gz, cf.mujoco(models["bp000"]), TOL)["base_camera"]
+    assert row["gazebo"]["sensor"] == "gemini_rgbd_sensor"
+    assert abs(row["gazebo"]["horizontal_rad"] - 1.2) < 1e-12
+
+
+def test_sensor_on_another_frame_is_not_paired(sdformat_ready, expansions, models):
+    """Control: the same sensor on the head camera's frame leaves base_camera on the legacy sensor."""
+    gz = cf.gazebo(_with_sensor(expansions["bp000"].text, "gemini_rgbd_sensor", "rgbd_camera", "head_camera_link", 1.2))
+    assert cf.compare(gz, cf.mujoco(models["bp000"]), TOL)["base_camera"]["gazebo"]["sensor"] == "camera_sensor"

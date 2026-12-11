@@ -234,3 +234,15 @@ def test_the_phase_table_names_no_clock_as_blocked_when_the_fail_fast_fired(tmp_
     spawn = next(line for line in done.stdout.splitlines() if line.startswith("| 1 | spawn"))
     assert "| BLOCKED | ENV/INFRA |" in spawn and "no /clock" in spawn
     assert "/clock fail-fast: " in done.stdout and json.loads(done.stdout.split("/clock fail-fast: ")[1].splitlines()[0])["fired"]
+
+
+def test_verdict_step_records_nonzero_exit_before_result_enforces_the_gate():
+    with open(WORKFLOW, encoding="utf-8") as f:
+        workflow = yaml.safe_load(f)
+    steps = next(job["steps"] for job in workflow["jobs"].values()
+                 if any(step.get("name") == "Verdict" for step in job["steps"]))
+    verdict = next(step["run"] for step in steps if step.get("name") == "Verdict")
+    result = next(step["run"] for step in steps if step.get("name") == "Result")
+    assert verdict.splitlines()[0].startswith("set +e")
+    assert 'echo "VERDICT_RC=$?" >> "$GITHUB_ENV"' in verdict
+    assert '[ "${VERDICT_RC:-1}" = "0" ]' in result

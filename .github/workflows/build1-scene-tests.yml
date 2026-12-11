@@ -40,7 +40,7 @@ jobs:
         include:
           # CTest names. Static tests and the virtual CAN tests need no simulator.
           - name: static and vcan
-            tests: "^test_(scene|world_and_map|launch_support|command_map|footprint|odometry|candump|docs_and_pins|gravity|baseline1_phases|baseline1_record|baseline1_strict|baseline1_cancel|station_departure|arm_frames|lift_plant|diagnostics|station_marker|canfd_vcan|replay_vcan)$"
+            tests: "^test_(scene|world_and_map|launch_support|command_map|footprint|odometry|candump|docs_and_pins|gravity|baseline1_phases|baseline1_record|baseline1_strict|baseline1_cancel|station_departure|arm_frames|lift_plant|diagnostics|station_marker|canfd_vcan|replay_vcan|clock_gate)$"
           - name: firmware_sil drive, lift, cancel
             tests: "^test_scn(01_drive|02_lift_permit|07_cancel_resume)$"
           - name: firmware_sil arms, grasp, single writer

@@ -5,6 +5,16 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Changed (8 Dec 2026; finger collision, option A of #111)
+
+- **Finger collision from openarm_mujoco's convex pieces.** The generator loads the four collision pieces per finger (class
+  `fingertip`, condim 4) from the pinned openarm_mujoco checkout, each checked against its SHA-256 in `simulation/sim_pins.yaml`.
+  The finger's URDF mesh stays as a non-colliding reference geom (declared difference; Gazebo and Isaac keep the mesh). NOTICE.md
+  names the 16 files. `generate.py --openarm-mujoco`. `test_finger_collision.py`.
+- **Grasp check.** `simulation/tools/grasp_check.py` (`openamr_sim/grasp.py`): seeded top-down pick and place, pieces against the
+  previous hull. Pieces 80/80 (79/80 at block friction 0.3), hull 60/80 at 0.3 with the heavy block 0/20; placement 7.4 against
+  20.0 mm median. `test_grasp_check.py` runs the heavy-block case in CI.
+
 ### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
 
 - main (`e7537f5`) and #104 (xacro from the hash-pinned PyPI wheel 2.1.1, lock mirror of audits `d54dcf3`) merged into the simulator

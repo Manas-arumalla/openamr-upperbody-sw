@@ -15,6 +15,19 @@ All notable changes to this repository. Evidence for the description is static a
   previous hull. Pieces 80/80 (79/80 at block friction 0.3), hull 60/80 at 0.3 with the heavy block 0/20; placement 7.4 against
   20.0 mm median. `test_grasp_check.py` runs the heavy-block case in CI.
 
+### Changed (6 Dec 2026; platform pin 2ac4070, the rc.1 release platform; simulator branch, after step 1 on #69)
+
+- `upstream_pins.yaml`: openamr-platform-sw `8e7a454` -> `2ac4070` (openamrobot-manifest `releases/v2.0.0-rc.1.repos`). It adds the
+  wheel and castor friction as `mu1`/`mu2` tags (platform-sw #135) and the drive wheel collision radius 0.098 (#164); no inertial line
+  changes. README, `docs/simulators.md`, `mass_provenance.yaml` and `test_mass_export_source.py` state the new pin.
+- `sim.launch.py`: spawn height 0.0 (was 0.002, the 0.100 radius), as in the diagnostic commit `c1ddc1a` that passed a7 (#145).
+- `test_mujoco_parity.py`: the wheel-radius mutation scales the radius instead of setting 0.098, the new stated value.
+- **The lock moves here.** `simulation/digital_twin.lock.yaml` holds the model sections of the digital-twin lock (moved from
+  openAMRobot/audits `d54dcf3` on the platform lead's decision of 9 Dec 2026; the audit records stay in audits), with 6 combined-model
+  entries and 1 base-model entry for `2ac4070`. `mirror_lock.py` reads it by default and records its SHA-256 in the mirror;
+  `test_lock_file.py` checks the mirror against it. `reproduce_lock.py`: 28 of 28 entries identical.
+- Simulation suite at `2ac4070`, lock check on: 114 passed. MuJoCo base at rest: 0.19 mm, 0.14 degrees (was 1.82 mm, 0.59 degrees).
+
 ### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
 
 - main (`e7537f5`) and #104 (xacro from the hash-pinned PyPI wheel 2.1.1, lock mirror of audits `d54dcf3`) merged into the simulator

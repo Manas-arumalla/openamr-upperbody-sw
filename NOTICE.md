@@ -22,3 +22,7 @@ These six files are derived from Enactic OpenArm repositories at the commits pin
 | `ros2/src/openamrobot_upperbody_moveit/config/openamrobot.srdf` (section 1, "Imported from upstream") | [enactic/openarm_ros2](https://github.com/enactic/openarm_ros2) `openarm_bimanual_moveit_config/config/openarm_v2.0/openarm_bimanual.srdf` @ `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | Copyright 2026 Enactic, Inc. | modified: robot name, one `disable_collisions` pair dropped; sections 2 and 3 are OpenAMRobot's |
 
 The `package.xml` of `openamrobot_upperbody_description`, `openamrobot_upperbody_control` and `openamrobot_upperbody_moveit` lists Apache-2.0 next to MIT for these files.
+
+### Files loaded into the generated MuJoCo model (Apache-2.0)
+
+The simulation generator (`simulation/tools/generate.py`) copies 16 collision meshes from [enactic/openarm_mujoco](https://github.com/enactic/openarm_mujoco) @ `1daab06716b779376dbe7f01fb0548f8b539bb35` (`v2/assets/collision/finger_{inner,outer}_part_0{0..3}[_left].stl`, the four convex pieces of each finger) into the generated model, as `meshes/<finger link>__finger_piece_<k>.stl`. They are not stored in this repository. Each file is checked against its SHA-256 in `simulation/sim_pins.yaml` and copied unmodified. Copyright 2026 Enactic, Inc., licensed under the Apache License, Version 2.0 ([LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)). The upstream repository has no NOTICE file at the pinned commit. A release artefact that contains the generated model carries this section.

@@ -142,7 +142,8 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           export PATH="$GITHUB_WORKSPACE/ws/.venv/bin:$PATH"  # the pinned xacro before any ROS copy
           .venv/bin/python src/openamr-upperbody-sw/simulation/tools/generate.py --isaac \
-            --platform-sw src/openamr-platform-sw --openarm-description src/upstream/openarm_description --out build/sim \
+            --platform-sw src/openamr-platform-sw --openarm-description src/upstream/openarm_description \
+            --openarm-mujoco src/upstream/openarm_mujoco --out build/sim \
             | tee generate.jsonl
 
       - name: Simulation tests
@@ -236,7 +237,7 @@ jobs:
             echo 'On a machine with an NVIDIA GPU and the Isaac Sim 5.1.0 container, run the commands of docs/simulators.md, section Isaac Sim:'
             echo
             echo '```bash'
-            echo 'python3 simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --out build/sim'
+            echo 'python3 simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --openarm-mujoco <pin checkout> --out build/sim'
             echo 'docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":/work -w /work --entrypoint /isaac-sim/python.sh nvcr.io/nvidia/isaac-sim:5.1.0 simulation/tools/isaac_generate_usd.py --job build/sim/bp000/isaac/isaac_job.json'
             echo 'python3 simulation/tools/check_usd.py --job build/sim/bp000/isaac/isaac_job.json --platform-sw <pin checkout> --openarm-description <pin checkout>'
             echo '```'
@@ -253,6 +254,7 @@ jobs:
       - name: Generate, import and check the USD (GPU runner)
         if: steps.gpu.outputs.present == 'true'
         run: |
-          echo "A GPU runner must provide ROS 2 Jazzy, xacro at the locked version, the pinned checkouts and the Isaac Sim 5.1.0 image."
+          echo "A GPU runner must provide ROS 2 Jazzy, xacro at the locked version, the pinned checkouts (platform-sw, openarm_description,"
+          echo "openarm_mujoco: the generator needs it for the finger pieces even though Isaac keeps the mesh) and the Isaac Sim 5.1.0 image."
           echo "The commands are those of docs/simulators.md, section Isaac Sim. This step has never run: no GPU runner exists yet."
           exit 1

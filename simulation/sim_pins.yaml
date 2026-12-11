@@ -7,7 +7,38 @@ openarm_mujoco:
   commit: "1daab06716b779376dbe7f01fb0548f8b539bb35"
   file: v2/openarm_bimanual.xml
   licence: Apache-2.0
-  use: comparison only (compare_openarm_mujoco.py). No file of it is copied or loaded into the generated model.
+  use: >-
+    comparison (compare_openarm_mujoco.py), and the finger collision pieces below, which the generator loads from this checkout
+    (engine_overrides.yaml contact.finger_collision). Each file must match its SHA-256 or the generator stops.
+finger_collision_pieces:  # finger link of the combined model -> upstream body and its four collision pieces (class fingertip)
+  openarm_left_ee_link1:
+    upstream_body: openarm_left_ee_inner_finger
+    files:
+      - {file: v2/assets/collision/finger_inner_part_00_left.stl, sha256: c8f13b70d665196986bf7a8421d589c7c04b7abbf4fce60e01f54e41870951c8}
+      - {file: v2/assets/collision/finger_inner_part_01_left.stl, sha256: 88904d7f5a20aef633e966a54ba9dcaeb8d44bd5ec8fb0561bf717c2125a33f4}
+      - {file: v2/assets/collision/finger_inner_part_02_left.stl, sha256: 45b8989b5401a86f1553c87c4facdc5f907d7d2c68403cca6cf3e3137c11baed}
+      - {file: v2/assets/collision/finger_inner_part_03_left.stl, sha256: ba43c83673d7fdcea13639cee63c2cf9c23abda77497d61c4973aef9cde2ab94}
+  openarm_left_ee_link2:
+    upstream_body: openarm_left_ee_outer_finger
+    files:
+      - {file: v2/assets/collision/finger_outer_part_00_left.stl, sha256: 586fa8592414215fb18912bcfaf45c91fcb310fe6d1cb42dc5ec54295e2ec2c8}
+      - {file: v2/assets/collision/finger_outer_part_01_left.stl, sha256: fa02dfb7b3d966c6d90b9c2f8dae9238042c9ddc2135db3b63b468ed90601f1f}
+      - {file: v2/assets/collision/finger_outer_part_02_left.stl, sha256: 7df346d8cbc89f5f8d01fb636cdd8baa3fa1b827ae84eb66faf9e364c8f980c4}
+      - {file: v2/assets/collision/finger_outer_part_03_left.stl, sha256: bcc3626b95fb9030b9b5919d7248208f69c49dd5f745f214fb647ce4788154f1}
+  openarm_right_ee_link1:
+    upstream_body: openarm_right_ee_inner_finger
+    files:
+      - {file: v2/assets/collision/finger_inner_part_00.stl, sha256: 32bd78820acf74834b1c218cf07b714b006963cdc35a2a75ea31e54d1daf0671}
+      - {file: v2/assets/collision/finger_inner_part_01.stl, sha256: 517d11a987273d7693382aaa4c84026a734950fdc4b52a7ca8989e8416fb80d1}
+      - {file: v2/assets/collision/finger_inner_part_02.stl, sha256: 7c3c4ed509c682e07c5bf0945d271dd7792b6175ce2778f927c54de25a42120a}
+      - {file: v2/assets/collision/finger_inner_part_03.stl, sha256: dcbfef75fb9dc29b56e6a8873b0b537436fd4af5eb086b1d16bc747e511f53c6}
+  openarm_right_ee_link2:
+    upstream_body: openarm_right_ee_outer_finger
+    files:
+      - {file: v2/assets/collision/finger_outer_part_00.stl, sha256: b6526e60a29686561ce9c9408aca810767cf3ff1cece9e1aaba6d5e752b6613c}
+      - {file: v2/assets/collision/finger_outer_part_01.stl, sha256: b8028798ac2cac27634fa0a9808ed413449a5cfd6caa9becab423293f7b089ef}
+      - {file: v2/assets/collision/finger_outer_part_02.stl, sha256: b5997e97a1d9524fada8c5d375e8f3077f9a9249bbb792be4cbed303edb02588}
+      - {file: v2/assets/collision/finger_outer_part_03.stl, sha256: 330545b4932648afb504ff275d90fb066018a939091ad58b8041e1baf7fb12c4}
 python_packages:
   file: simulation/requirements.txt
 isaac_sim:

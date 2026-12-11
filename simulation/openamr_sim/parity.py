@@ -277,12 +277,20 @@ class MujocoParity:
                 err = rotation_angle(Rref, c.xmat.reshape(3, 3))
                 r.check("frames.camera_rotation", f"{cname}:{cam}", err <= t["frame_rotation"]["abs"], None, None, err)
 
+    def _finger_pieces(self):
+        """{finger link: pins entry} when contact.finger_collision uses upstream's pieces, else {}."""
+        from .mjcf import FINGER_PIECES, SIM_PINS
+        if self.ov["contact"].get("finger_collision", {}).get("value") != FINGER_PIECES:
+            return {}
+        return load_yaml(SIM_PINS)["finger_collision_pieces"]
+
     def geometry(self, mesh_loader):
         """Visual and collision geometry per link: count, type, size, world pose; meshes by world bounding box."""
         r, m, u, t = self.report, self.m, self.u, self.tol
         self.set_q({})
         poses = u.fk({})
         mjtype = {2: "sphere", 3: "capsule", 5: "cylinder", 6: "box", 7: "mesh"}
+        pieces = self._finger_pieces()
         for name, link in u.links.items():
             for g in link.visuals + link.collisions:
                 gname = f"{name}__{g.use}_{g.index}"
@@ -297,7 +305,10 @@ class MujocoParity:
                 group = 2 if g.use == "visual" else 3
                 r.check("geometry.group", gname, int(m.geom_group[gid]) == group, group, int(m.geom_group[gid]))
                 collides = bool(m.geom_contype[gid] or m.geom_conaffinity[gid])
-                r.check("geometry.collides", gname, collides == (g.use == "collision"), g.use == "collision", collides)
+                # Declared difference (contact.finger_collision): a finger's URDF collision mesh stays as a reference geom that
+                # does not collide; upstream's pinned pieces collide instead (checked below).
+                expect = g.use == "collision" and name not in pieces
+                r.check("geometry.collides", gname, collides == expect, expect, collides)
                 Tw = poses[name] @ g.origin
                 if g.kind != "mesh":
                     size = {"box": [s / 2 for s in g.params.get("size", ())], "cylinder": [g.params.get("radius"), g.params.get("length", 0) / 2],
@@ -319,7 +330,22 @@ class MujocoParity:
                     got = (self.d.geom_xmat[gid].reshape(3, 3) @ v.T).T + self.d.geom_xpos[gid]
                     r.near("geometry.mesh_bounds", gname, np.concatenate([ref.min(0), ref.max(0)]),
                            np.concatenate([got.min(0), got.max(0)]), t["geometry_mesh_bounds"]["abs"])
+        condim = int(self.ov["contact"]["finger_collision"]["condim"]) if pieces else None
+        for name, spec in pieces.items():
+            for k in range(len(spec["files"])):
+                gname = f"{name}__finger_piece_{k}"
+                try:
+                    gid = m.geom(gname).id
+                except KeyError:
+                    r.check("geometry.finger_piece", gname, False, "present", None)
+                    continue
+                r.check("geometry.finger_piece", gname + " body", m.body(m.geom_bodyid[gid]).name == name, name,
+                        m.body(m.geom_bodyid[gid]).name)
+                r.check("geometry.finger_piece", gname + " collides", bool(m.geom_contype[gid] or m.geom_conaffinity[gid]), True,
+                        bool(m.geom_contype[gid] or m.geom_conaffinity[gid]))
+                r.check("geometry.finger_piece", gname + " condim", int(m.geom_condim[gid]) == condim, condim, int(m.geom_condim[gid]))
         n_ref = sum(len(l.visuals) + len(l.collisions) for l in u.links.values())
+        n_ref += sum(len(spec["files"]) for spec in pieces.values())
         n_got = m.ngeom - 1  # the floor
         r.check("geometry.count", "all geoms", n_ref == n_got, n_ref, int(n_got))
 

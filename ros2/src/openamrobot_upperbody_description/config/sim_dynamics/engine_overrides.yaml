@@ -41,7 +41,10 @@ sources:
     commit: "1daab06716b779376dbe7f01fb0548f8b539bb35"
     file: v2/openarm_bimanual.xml
     licence: Apache-2.0
-    note: Upstream MuJoCo model of OpenArm 2.0, the same commit as openarm_v2.yaml. Values are copied as numbers; no file content is copied.
+    note: >-
+      Upstream MuJoCo model of OpenArm 2.0, the same commit as openarm_v2.yaml. Values are copied as numbers. One exception, contact
+      finger_collision: the 16 finger collision pieces are loaded from the pinned checkout, each checked against its SHA-256 in
+      simulation/sim_pins.yaml (Apache-2.0; NOTICE).
   platform_sw_main:
     repository: https://github.com/openAMRobot/openamr-platform-sw
     commit: "07417783bb602c233f7011599dc12e4d81e38a04"
@@ -250,6 +253,21 @@ contact:
       floor, except the pairs the SRDF disables (disable_collisions: MoveIt's allowed collision matrix, derived by
       scripts/derive_acm.py) and parent-child pairs, which MuJoCo filters itself. Without it 11 to 12 % of random arm configurations
       put an arm up to 90 mm inside the column, base or other arm with no contact (review of #69, 2000 samples per lift stop).
+  finger_collision:
+    value: openarm_mujoco_convex_pieces
+    status: upstream_sim_asset
+    source: openarm_mujoco
+    locator: >-
+      v2/openarm_bimanual.xml, bodies openarm_{left,right}_ee_{inner,outer}_finger, the four geoms of class fingertip in each
+      (files and SHA-256 in simulation/sim_pins.yaml finger_collision_pieces)
+    condim: 4
+    note: >-
+      Each finger collides as upstream's four convex pieces, not as the convex hull of openarm_description's one finger mesh
+      (118.7 cm3 against the finger's 46.9 cm3, which wedges the jaws on the top edge of an object). The pieces sit in the finger
+      body frame, which equals upstream's (a test compares them). condim 4 is upstream's fingertip class: torsional friction, so
+      a pinched object cannot pivot about the pinch axis. Friction, solref and priority stay this model's. The URDF collision
+      mesh stays in the model as a non-colliding reference geom, so parity still compares it with the URDF; the substitution is
+      a declared difference. Decided by the project leads on #111 (option A).
   torsional_and_rolling_friction:
     value: [0.005, 0.0001]
     unit: [m, m]

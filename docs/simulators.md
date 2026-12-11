@@ -35,7 +35,7 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | openamr-platform-sw (wheel friction, #135) | `07417783bb602c233f7011599dc12e4d81e38a04` | `engine_overrides.yaml` sources |
 | enactic/openarm_description | `14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831` | `config/upstream_pins.yaml` |
 | enactic/openarm_ros2 (gripper gains) | `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | `config/upstream_pins.yaml` |
-| enactic/openarm_mujoco (comparison only) | `1daab06716b779376dbe7f01fb0548f8b539bb35` | `simulation/sim_pins.yaml` |
+| enactic/openarm_mujoco (finger collision pieces, generation input; arm comparison) | `1daab06716b779376dbe7f01fb0548f8b539bb35` | `simulation/sim_pins.yaml` |
 | xacro | PyPI wheel `xacro-2.1.1-py3-none-any.whl` (sha256 `c3b330eb...`, module files = ros/xacro tag 2.1.1); lock input `pypi:xacro==2.1.1`. The deb builds `2.1.1-1noble.20260519.011123` and `2.1.1-1noble.20261025.230251` are superseded in the lock history (same module files, same hashes) | `simulation/requirements-xacro.txt`, installed with `pip --require-hashes` |
 | MuJoCo, pinocchio, usd-core, trimesh, pycollada, numpy | exact versions | `simulation/requirements.txt` |
 | Isaac Sim | 5.1.0, `nvcr.io/nvidia/isaac-sim:5.1.0` | `engine_overrides.yaml` isaac, `simulation/sim_pins.yaml` |
@@ -65,7 +65,7 @@ python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r simulat
 ```
 
 ```bash
-.venv/bin/python simulation/tools/generate.py --isaac --platform-sw <platform-sw at the pin> --openarm-description <openarm_description at the pin> --out build/sim
+.venv/bin/python simulation/tools/generate.py --isaac --platform-sw <platform-sw at the pin> --openarm-description <openarm_description at the pin> --openarm-mujoco <openarm_mujoco at the pin> --out build/sim
 ```
 
 Output per configuration: `build/sim/<config>/openamrobot_<config>.xml` (robot, floor, light, cameras, keyframes),
@@ -116,6 +116,33 @@ All lock hashes with the installed xacro: `.venv/bin/python simulation/tools/rep
 fields of view, and one entry each for collision meshes as convex hulls, anisotropic wheel friction, the soft mimic constraint, DAE
 colours and the castor joints. Self collision is modelled (minus the SRDF's disabled pairs), so it is no longer an entry. The Isaac job lists its own five (joint friction, castors, Gazebo items, convex hulls,
 wheel torque).
+
+## Finger collision: openarm_mujoco's convex pieces
+
+Each finger collides as the four convex pieces of openarm_mujoco's model (`engine_overrides.yaml` `contact.finger_collision`, option A
+of #111), not as the convex hull of openarm_description's one finger mesh, which is 2.5 times the finger's volume and wedges the jaws
+on the top edge of an object. The generator copies the 16 pieces from the pinned openarm_mujoco checkout (`--openarm-mujoco`), checks
+each against its SHA-256 in `simulation/sim_pins.yaml` and stops on a mismatch; without the checkout it stops as BLOCKED. condim 4
+is upstream's `fingertip` class (torsional friction, so a pinched object cannot pivot about the pinch axis); friction and solref stay
+this model's. The finger's URDF mesh stays in the model as a reference geom that does not collide, so parity still compares it with
+the URDF; the pieces are checked against the pin, and their vertices sit where upstream puts them (worst 2.2e-14 m in the hand frame,
+`test_finger_collision.py`). Gazebo and Isaac keep the URDF mesh: a declared difference. Licence: NOTICE.md.
+
+Evidence, repeatable: `simulation/tools/grasp_check.py --mjcf build/sim/bp000/openamrobot_bp000.xml [--fingers hull] [--mu 0.3]`
+runs a seeded top-down pick and place (`simulation/openamr_sim/grasp.py`: base fixed, arm gravity compensated, damped least squares
+on the grasp frame, lift stop L1175; 10 draws per arm, the same for every variant; step 5's four objects; success = lifted 5 cm,
+then upright and resting within 6 cm of the place point). `--fingers hull` is the model before this change, as a control. Measured
+8 Dec 2026 (bp000, seed 2026, MuJoCo 4.0.1):
+
+| Fingers | Block friction | Success | Heavy block | Placement error, median / p90 |
+|---|---|---|---|---|
+| pieces | default | 80/80 | 20/20 | 7.4 / 9.4 mm |
+| pieces | 0.3 (governs the contact) | 79/80 | 20/20 | 6.9 / 10.4 mm |
+| hull | default | 80/80 | 20/20 | 20.0 / 32.2 mm |
+| hull | 0.3 | 60/80 | 0/20 | 11.5 / 13.5 mm |
+
+`test_grasp_check.py` runs the deciding case in CI (the heavy block at 0.3, two draws per arm): the pieces hold all, the hull
+drops all. Not shown: any comparison with the real gripper.
 
 ## SW-09: finger_joint2
 
@@ -209,8 +236,6 @@ and the mimic constraint agree. The differences (a test keeps this table equal t
 | actuator control range | openarm_left_finger_joint1 | [0.0, 0.7854] | [-0.4, 0.7854] |
 | centre of mass in arm base frame, m | openarm_left_base_link / openarm_left_base_link | [0.002531, 0.025819, 2.7e-05] | [-0.002531, 0.025819, -2.7e-05] |
 | collision geoms | openarm_left_link5 | 1 | 3 |
-| collision geoms | openarm_left_ee_link1 | 1 | 4 |
-| collision geoms | openarm_left_ee_link2 | 1 | 4 |
 | actuator kp | openarm_right_joint1 | 70.0 | 230.0 |
 | actuator kv | openarm_right_joint1 | 2.75 | 2.7 |
 | actuator control range | openarm_right_joint1 | [-1.3963, 3.4907] | [-1.39626, 3.49066] |
@@ -232,11 +257,9 @@ and the mimic constraint agree. The differences (a test keeps this table equal t
 | actuator control range | openarm_right_finger_joint1 | [-0.7854, 0.0] | [-0.7854, 0.4] |
 | centre of mass in arm base frame, m | openarm_right_base_link / openarm_right_base_link | [0.002531, -0.025819, 2.7e-05] | [-0.002531, -0.025819, -2.7e-05] |
 | collision geoms | openarm_right_link5 | 1 | 3 |
-| collision geoms | openarm_right_ee_link1 | 1 | 4 |
-| collision geoms | openarm_right_ee_link2 | 1 | 4 |
 | timestep s | option | 0.000667 | 0.001 |
 
-270 items compared, 47 differ.
+270 items compared, 43 differ.
 <!-- openarm_mujoco differences: end -->
 
 ## Isaac Sim
@@ -251,7 +274,7 @@ source /opt/ros/jazzy/setup.bash
 ```
 
 ```bash
-.venv/bin/python simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --out build/sim
+.venv/bin/python simulation/tools/generate.py --isaac --config bp000 --platform-sw <pin checkout> --openarm-description <pin checkout> --openarm-mujoco <pin checkout> --out build/sim
 ```
 
 ```bash

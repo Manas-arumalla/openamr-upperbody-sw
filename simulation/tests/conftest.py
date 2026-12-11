@@ -74,13 +74,13 @@ def expansions(platform_sw, openarm_description):
 
 
 @pytest.fixture(scope="session")
-def generated(expansions, tmp_path_factory):
+def generated(expansions, openarm_mujoco, tmp_path_factory):
     """MJCF for every configuration, generated once per session into a temporary directory (never into the repository)."""
     from openamr_sim import mjcf
     out = tmp_path_factory.mktemp("sim")
     result = {}
     for name, e in expansions.items():
-        report = mjcf.generate(e, out / name)
+        report = mjcf.generate(e, out / name, openarm_mujoco=openarm_mujoco)
         result[name] = {"dir": out / name, "xml": out / name / report["mjcf"], "report": report, "expansion": e}
     return result
 
@@ -104,11 +104,11 @@ def evidence():
 
 
 @pytest.fixture(scope="session")
-def mesh_loader(expansions, tmp_path_factory):
+def mesh_loader(openarm_mujoco, expansions, tmp_path_factory):
     import numpy as np
     import trimesh
     from openamr_sim.mjcf import Generator
-    gen = Generator(next(iter(expansions.values())), tmp_path_factory.mktemp("meshes"))
+    gen = Generator(next(iter(expansions.values())), tmp_path_factory.mktemp("meshes"), openarm_mujoco=openarm_mujoco)
 
     def load(g):
         mesh = trimesh.load(gen._resolve(g.params["filename"]), force="mesh", process=False)

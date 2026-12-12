@@ -5,6 +5,15 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Added (12 Dec 2026; grocery scene for MuJoCo, from #87)
+
+- `simulation/scenes/grocery/`: the MuJoCo half of #87's grocery dark store (`store.yaml`, `store.py`, `compose_mujoco.py` and
+  their tests, Alex Reznichenko). The scene includes the generated robot MJCF unchanged. Adapted to main: the usage line
+  passes `--openarm-mujoco` (#159), and the contact comment states the robot's contype 1 / conaffinity 3 (self collision,
+  #111). The Isaac fixture is removed, because the Isaac stage stays in #87.
+- `simulators.yml`: the `mujoco` job also runs `simulation/scenes/grocery/tests` on the bp000 model it generates.
+- `docs/simulators.md`: section "Grocery scene (MuJoCo)".
+
 ### Changed (8 Dec 2026; finger collision, option A of #111)
 
 - **Finger collision from openarm_mujoco's convex pieces.** The generator loads the four collision pieces per finger (class

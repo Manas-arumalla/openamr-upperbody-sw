@@ -343,6 +343,28 @@ and the mimic constraint agree. The differences (a test keeps this table equal t
 270 items compared, 43 differ.
 <!-- openarm_mujoco differences: end -->
 
+## Grocery scene (MuJoCo)
+
+`simulation/scenes/grocery/` puts the generated robot into a small grocery dark store: shelves in rows, a tote with the Build 1
+product on the pick shelf, and a pick station. The Gym (openamrobot-embodied-ai) uses it as its scene. The robot is the generated
+MJCF, included unchanged. The scene never edits it.
+
+```bash
+python3 simulation/scenes/grocery/compose_mujoco.py --robot build/sim/bp000/openamrobot_bp000.xml --out build/grocery
+GROCERY_ROBOT_MJCF=build/sim/bp000/openamrobot_bp000.xml python3 -m pytest simulation/scenes/grocery/tests
+```
+
+- `store.yaml` is the only source of the store's numbers. Each one has a status, and the copied ones name their Build 1 Gazebo
+  scene key (`test_store.py`).
+- The included robot file is byte-identical to the generator output, and every robot body, joint, actuator and equality
+  compiles to the same values inside the scene as alone (`test_mujoco_scene.py`). The scene rests for one second from the home
+  keyframe.
+- Without `GROCERY_ROBOT_MJCF` the model tests fail as BLOCKED. They are never skipped. CI runs them in the `mujoco` job on
+  the bp000 model it generates.
+- From upperbody-sw #87 (Alex Reznichenko): the MuJoCo half. The Isaac Sim stage (`compose_isaac.py`) and the demo tools
+  (`pick.py`, `grasp_experiment.py`, `record_mujoco.py`) stay in #87.
+- Demo input only: nothing in the store is a measurement of a site, a product or a built robot.
+
 ## Isaac Sim
 
 Status: **BLOCKED** (no GPU in CI or in the session that wrote this). BLOCKED is not PASS. What runs without a GPU: the import job

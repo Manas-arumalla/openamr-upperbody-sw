@@ -161,12 +161,14 @@ jobs:
           OPENARM_ROS2: ${{ github.workspace }}/ws/src/upstream/openarm_ros2
           OPENARM_MUJOCO: ${{ github.workspace }}/ws/src/upstream/openarm_mujoco
           SIM_EVIDENCE_DIR: ${{ github.workspace }}/ws/evidence
+          GROCERY_ROBOT_MJCF: ${{ github.workspace }}/ws/build/sim/bp000/openamrobot_bp000.xml  # the grocery scene wraps this model
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           source /opt/ros/jazzy/setup.bash
           export PATH="$GITHUB_WORKSPACE/ws/.venv/bin:$PATH"  # the pinned xacro before any ROS copy
           set +e
-          .venv/bin/python -m pytest -p no:cacheprovider -rfE --junitxml=simulation-tests.xml src/openamr-upperbody-sw/simulation/tests
+          .venv/bin/python -m pytest -p no:cacheprovider -rfE --junitxml=simulation-tests.xml src/openamr-upperbody-sw/simulation/tests \
+            src/openamr-upperbody-sw/simulation/scenes/grocery/tests
           echo "TESTS_RC=$?" >> "$GITHUB_ENV"
 
       - name: Test counts and the openarm_mujoco comparison

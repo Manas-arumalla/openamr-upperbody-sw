@@ -31,7 +31,7 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | Input | Pin | Where it is pinned |
 |---|---|---|
 | openamr-upperbody-sw description | locked digest `9dcaa6c2` (the files xacro reads) at PR #66 `6fe5e9c`; PR #66 head `5adeba3` adds a text note to `openarm_v2.yaml`, so its digest is `e4bea9d6` and the expansion hashes are unchanged | `simulation/expansion_lock.yaml` |
-| openamr-platform-sw (base description) | `2ac40702deaf3533f9612a1e05d1ea9bb41b996c` (the rc.1 release manifest) | `config/upstream_pins.yaml` |
+| openamr-platform-sw (base description) | `73c72423a02b24e9d282b4bb8d48c83354115290` (platform-sw main for rc.2, with the rc.1 effective track: platform-sw #240) | `config/upstream_pins.yaml` |
 | openamr-platform-sw (wheel friction, #135) | `07417783bb602c233f7011599dc12e4d81e38a04` | `engine_overrides.yaml` sources |
 | enactic/openarm_description | `14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831` | `config/upstream_pins.yaml` |
 | enactic/openarm_ros2 (gripper gains) | `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | `config/upstream_pins.yaml` |
@@ -264,12 +264,12 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
 
 ### Findings (reported, not changed: no kinematics, mass or limit changes here)
 
-1. **Drive wheels at rest.** At platform-sw `2ac4070` the drive wheel collision radius is 0.098 m, the loaded radius, on an axle
+1. **Drive wheels at rest.** At platform-sw `2ac4070` and at the rc.2 pin `73c7242` (the MuJoCo model is the same at both) the drive wheel collision radius is 0.098 m, the loaded radius, on an axle
    0.098 m above `base_footprint` (platform-sw #164). On a floor the base settles 0.19 mm into the soft contact and pitches 0.14 degrees
    (bp000; bp050 0.17 mm and 0.20 degrees) onto the front castors. At the earlier pin `8e7a454` the radius was 0.100 m: the base rose
    1.82 mm and pitched 0.59 degrees. The rear castors never touch, so the swivel check covers the front pair only. The same geometry
    is in Gazebo, where the spawn height is 0.0 for the same reason.
-2. **Gazebo friction.** At `2ac4070` the wheel and castor friction reach Gazebo as `mu1`/`mu2` tags (platform-sw #135). base_link's
+2. **Gazebo friction.** At `2ac4070` and `73c7242` the wheel and castor friction reach Gazebo as `mu1`/`mu2` tags (platform-sw #135). base_link's
    friction is still a `<surface>` block, which the URDF to SDF conversion drops (platform-sw #218). At `8e7a454` all of them were
    dropped.
 3. **openarm base_link CoM.** openarm_description gives the arm base_link CoM at x +2.53 mm, z +0.03 mm in the base frame;

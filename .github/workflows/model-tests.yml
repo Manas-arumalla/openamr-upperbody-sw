@@ -124,7 +124,7 @@ jobs:
       - name: Self-test of the test counter
         env:
           PYTHONDONTWRITEBYTECODE: "1"
-        run: python3 -m pytest -q -p no:cacheprovider ws/src/openamr-upperbody-sw/tools/tests/test_count_ci_tests.py
+        run: python3 -m pytest -q -p no:cacheprovider ws/src/openamr-upperbody-sw/tools/tests/test_count_ci_tests.py ws/src/openamr-upperbody-sw/tools/tests/test_check_build1_ctest_coverage.py
 
       - name: ROS, MoveIt and Gazebo package versions
         run: |
@@ -273,7 +273,7 @@ jobs:
       - name: Self-test of the test counter
         env:
           PYTHONDONTWRITEBYTECODE: "1"
-        run: python3 -m pytest -q -p no:cacheprovider ws/src/openamr-upperbody-sw/tools/tests/test_count_ci_tests.py
+        run: python3 -m pytest -q -p no:cacheprovider ws/src/openamr-upperbody-sw/tools/tests/test_count_ci_tests.py ws/src/openamr-upperbody-sw/tools/tests/test_check_build1_ctest_coverage.py
 
       - name: ROS, MoveIt and Gazebo package versions
         run: |

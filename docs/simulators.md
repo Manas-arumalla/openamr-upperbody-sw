@@ -240,11 +240,13 @@ model does with it, and `parity_report.py` prints it per backend, marked as a de
 ### Cameras: field of view in Gazebo and MuJoCo
 
 `simulation/openamr_sim/camera_fov.py` reads the camera sensors of the Gazebo SDF and the cameras of the MuJoCo model, and
-`parity_report.py` prints them (`simulation/tests/test_camera_fov.py`, with a control on each side). Gazebo has one camera sensor,
-`camera_sensor` on `camera_link` (platform-sw, provisional: #53): 1.047 rad horizontal at 640 x 480, so 46.82 degrees vertical. It pairs
-with MuJoCo's `base_camera`, which since #100 takes the Gemini 336L datasheet's 68 degrees vertical (94.36 horizontal at 1280 x 800):
-the report shows a declared difference until #53 updates the Gazebo sensor. (Before #100 MuJoCo took the sensor's angle and the
-report showed "same".) The head and wrist cameras have no Gazebo sensor; Isaac's import takes no sensors.
+`parity_report.py` prints them (`simulation/tests/test_camera_fov.py`, with a control on each side). Gazebo's base camera sensor is
+`gemini_rgbd_sensor` (rgbd_camera) on `base_camera_link`, the Gemini 336L of platform-sw #53, in the pin since the rc.2 platform
+commit: 1.047 rad horizontal at 640 x 480, so 46.82 degrees vertical (provisional simulation settings, per #53). It pairs with MuJoCo's
+`base_camera` because it sits on the camera's own frame; the legacy `camera_sensor` on `camera_link` (the same angles) is the fallback
+when no sensor is mounted there, as at the earlier pins. MuJoCo's `base_camera` takes the Gemini 336L datasheet's 68 degrees vertical
+(94.36 horizontal at 1280 x 800), so the report shows a declared difference until #53's provisional settings follow the datasheet.
+(Before #100 MuJoCo took the sensor's angle and the report showed "same".) The head and wrist cameras have no Gazebo sensor; Isaac's import takes no sensors.
 
 One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
 (and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
@@ -277,9 +279,9 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
 4. **Camera fields of view.** The base camera is the Gemini 336L on `base_camera_color_optical_frame` (the C9 `base` stream), with the
    vertical field of view of its RGB module from the Orbbec Gemini 330 Series Datasheet V1.6, Table 3-4-5: 68 degrees (94 horizontal,
    16:10, 1280 x 800, tolerance 3 degrees; page 19 of the PDF named in `engine_overrides.yaml`). The camera carries the sensor's
-   `resolution` 1280 x 800, so a render at the model's own size keeps the 94 degree horizontal angle; a test checks both. The legacy
-   `camera_link` and its Gazebo sensor (1.047 rad horizontal at 640 x 480, provisional in platform-sw #53) are not 2.0 hardware: Gazebo
-   and MuJoCo differ here on purpose, a declared difference. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
+   `resolution` 1280 x 800, so a render at the model's own size keeps the 94 degree horizontal angle; a test checks both. Gazebo's
+   Gemini sensor (platform-sw #53) is provisional, 1.047 rad horizontal at 640 x 480, and the legacy `camera_link` with its sensor is
+   not 2.0 hardware: Gazebo and MuJoCo differ here on purpose, a declared difference. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
 
 ## The arms against openarm_mujoco
 

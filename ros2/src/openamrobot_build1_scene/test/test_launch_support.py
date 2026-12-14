@@ -196,7 +196,15 @@ def test_model_sensors_have_optical_frames(devices_urdf):
     for frame in frames.values():
         assert f'<link name="{frame}"' in devices_urdf, f"{frame} is not a link of the model"
     from conftest import expand
-    assert "rgbd_camera" not in expand(extra_sensors="false")
+    # The platform description can provide its own RGB-D sensor independently.
+    without_extra_sensors = expand(extra_sensors="false")
+    for sensor in (
+        "base_camera_rgbd_sensor",
+        "head_camera_rgbd_sensor",
+        "left_wrist_camera_sensor",
+        "right_wrist_camera_sensor",
+    ):
+        assert f'<sensor name="{sensor}"' not in without_extra_sensors
 
 
 def test_castors_are_fixed_joints_in_the_description(devices_urdf):

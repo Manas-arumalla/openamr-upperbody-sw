@@ -19,7 +19,8 @@ moved_from:
   - expansions
   sections_not_moved: 'repositories, upstream_not_cloned, manifest_pins, documents, toolchain, run_profiles, pr_dependency_graph: audit records,
     kept in audits'
-  added_here: the 6 combined-model entries and 1 base-model entry for platform-sw 2ac4070 (the rc.1 release platform)
+  added_here: the 6 combined-model entries and 1 base-model entry for platform-sw 2ac4070 (the rc.1 release platform), and the 6 combined-model entries of upperbody-sw PR 109 at e8a5d29
+    (Proposed wrist camera poses; the entries let the Gym load that expansion, they do not accept the datum)
 upstream:
   openarm_description:
     full_name: enactic/openarm_description
@@ -332,6 +333,66 @@ expansions:
     hardware_profile: real
     sha256: 764042a5f9b38e11ea10225f00f21fa47c0f5c004a97880abf4a94a994c6749a
     bytes: 100630
+    links: 67
+    joints: 84
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: mock
+    sha256: fbb9da995396d9d9be58e93ac8538de8ce1e63de9ba72c3aac1669f201d7812e
+    bytes: 99989
+    links: 67
+    joints: 85
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: gazebo
+    sha256: 20b7ed630c810a5a2409a9b95d2db810f9e3e05e093c07d0075dbdb1add98ee2
+    bytes: 101005
+    links: 67
+    joints: 83
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp000
+    hardware_profile: real
+    sha256: 1b3229264bc8ce11039b07ebd159ace90e5def918126f4653ad9d2cd1476679a
+    bytes: 100678
+    links: 67
+    joints: 84
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: mock
+    sha256: 17b300cf1ad650c05484858a7e6571b01f118a7a63ac14ba4005fb0a3e1e5f07
+    bytes: 99989
+    links: 67
+    joints: 85
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: gazebo
+    sha256: 3fbea55dcb097c0e1be8560280b152f137e2de82ea577cc107f5b1f46dd57136
+    bytes: 101005
+    links: 67
+    joints: 83
+  - source: upperbody-sw #109 at e8a5d29 (wrist camera poses, Proposed)
+    sha: e8a5d29730ca629e38169f2570b7b84778ae06c9
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
+    base_plate: bp050
+    hardware_profile: real
+    sha256: 5822c90a6b897209f438409fb537f77bae8a3edcc1a443ae389b70b46ae30446
+    bytes: 100678
     links: 67
     joints: 84
   base_model:

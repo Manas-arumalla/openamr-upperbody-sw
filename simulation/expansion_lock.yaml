@@ -5,7 +5,7 @@ note: Mirror of the combined-model expansion hashes of the digital-twin lock sim
 lock:
   repository: openAMRobot/openamr-upperbody-sw
   file: simulation/digital_twin.lock.yaml
-  sha256: 96d79890e22baf9845d549d60de0e778843e57b9ea4b46d5d498bc82eb031203
+  sha256: b4da4248b32bbe45876ef30657e22de16641a261c8b58d9f618ebfc3395d0047
   lock_date: '2026-12-10'
   normalisation: banner line removed; prefix path replaced by $PREFIX
 entries:
@@ -319,6 +319,84 @@ entries:
     xacro_package_version: pypi:xacro==2.1.1
   sha256: 764042a5f9b38e11ea10225f00f21fa47c0f5c004a97880abf4a94a994c6749a
   bytes: 100630
+  links: 67
+  joints: 84
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: c15b8c76ce5f87e5de3ad74d5491ffa12e0ae3e4f42bee6078e7040bde4b3848
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: mock
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: fbb9da995396d9d9be58e93ac8538de8ce1e63de9ba72c3aac1669f201d7812e
+  bytes: 99989
+  links: 67
+  joints: 85
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: 0ff2585ebfecedb7344481d1ff7d4d977e9cf2874c1a86e5032c642c4e061327
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: gazebo
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 20b7ed630c810a5a2409a9b95d2db810f9e3e05e093c07d0075dbdb1add98ee2
+  bytes: 101005
+  links: 67
+  joints: 83
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: c15b8c76ce5f87e5de3ad74d5491ffa12e0ae3e4f42bee6078e7040bde4b3848
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: real
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 1b3229264bc8ce11039b07ebd159ace90e5def918126f4653ad9d2cd1476679a
+  bytes: 100678
+  links: 67
+  joints: 84
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: c15b8c76ce5f87e5de3ad74d5491ffa12e0ae3e4f42bee6078e7040bde4b3848
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: mock
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 17b300cf1ad650c05484858a7e6571b01f118a7a63ac14ba4005fb0a3e1e5f07
+  bytes: 99989
+  links: 67
+  joints: 85
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: 0ff2585ebfecedb7344481d1ff7d4d977e9cf2874c1a86e5032c642c4e061327
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: gazebo
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 3fbea55dcb097c0e1be8560280b152f137e2de82ea577cc107f5b1f46dd57136
+  bytes: 101005
+  links: 67
+  joints: 83
+- source: upperbody-sw
+  commit: e8a5d29730ca629e38169f2570b7b84778ae06c9
+  inputs:
+    description_digest: c15b8c76ce5f87e5de3ad74d5491ffa12e0ae3e4f42bee6078e7040bde4b3848
+    platform_sw_pin: 2ac40702deaf3533f9612a1e05d1ea9bb41b996c
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: real
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 5822c90a6b897209f438409fb537f77bae8a3edcc1a443ae389b70b46ae30446
+  bytes: 100678
   links: 67
   joints: 84
 base_model:

@@ -5,7 +5,7 @@ note: Mirror of the combined-model expansion hashes of the digital-twin lock sim
 lock:
   repository: openAMRobot/openamr-upperbody-sw
   file: simulation/digital_twin.lock.yaml
-  sha256: 07c95b1cacdd08566113a4f5addf28325eda0bd338ce0da93792bdaf0ae6e54f
+  sha256: 2cf4d7201449a09620f823de9ccd69f00f1ba1a8577114f32e21d3357c130565
   lock_date: '2026-12-10'
   normalisation: banner line removed; prefix path replaced by $PREFIX
 entries:
@@ -321,11 +321,11 @@ entries:
   bytes: 100630
   links: 67
   joints: 84
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp000
     hardware_profile: mock
@@ -334,11 +334,11 @@ entries:
   bytes: 101402
   links: 67
   joints: 85
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: e4bea9d6cdccde85858cbdbd0a3d44082690e8a0fdf20b9cb86f73d752eb040e
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp000
     hardware_profile: gazebo
@@ -347,11 +347,11 @@ entries:
   bytes: 102418
   links: 67
   joints: 83
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp000
     hardware_profile: real
@@ -360,11 +360,11 @@ entries:
   bytes: 102091
   links: 67
   joints: 84
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp050
     hardware_profile: mock
@@ -373,11 +373,11 @@ entries:
   bytes: 101402
   links: 67
   joints: 85
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: e4bea9d6cdccde85858cbdbd0a3d44082690e8a0fdf20b9cb86f73d752eb040e
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp050
     hardware_profile: gazebo
@@ -386,11 +386,11 @@ entries:
   bytes: 102418
   links: 67
   joints: 83
-- source: upperbody-sw platform pin move (73c7242)
-  commit: 601beb4cc822245649d9e221fc392a631f9ca83a
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
   inputs:
     description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
     base_plate: bp050
     hardware_profile: real
@@ -428,8 +428,8 @@ base_model:
   bytes: 39689
   links: 25
   joints: 24
-- source: platform-sw 73c7242 (platform-sw main for rc.2)
-  commit: 73c72423a02b24e9d282b4bb8d48c83354115290
+- source: platform-sw 19c62eb (platform-sw main for rc.2)
+  commit: 19c62eb7dc374c442bcc93a541002bb460cce206
   file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
   sha256: 0b419677489d38b7c8dbe46bc012da8ccd5c2b0d035e8d0e59f1b7d7d8266ead
   bytes: 41150

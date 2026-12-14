@@ -20,7 +20,7 @@ moved_from:
   sections_not_moved: 'repositories, upstream_not_cloned, manifest_pins, documents, toolchain, run_profiles, pr_dependency_graph: audit records,
     kept in audits'
   added_here: the 6 combined-model entries and 1 base-model entry for platform-sw 2ac4070 (the rc.1 release platform), and the same
-    for platform-sw 73c7242 (platform-sw main for rc.2, platform-sw #240)
+    for platform-sw 19c62eb (platform-sw main for rc.2, with #243; platform-sw #240)
 upstream:
   openarm_description:
     full_name: enactic/openarm_description
@@ -335,9 +335,9 @@ expansions:
     bytes: 100630
     links: 67
     joints: 84
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp000
     hardware_profile: mock
@@ -345,9 +345,9 @@ expansions:
     bytes: 101402
     links: 67
     joints: 85
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp000
     hardware_profile: gazebo
@@ -355,9 +355,9 @@ expansions:
     bytes: 102418
     links: 67
     joints: 83
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp000
     hardware_profile: real
@@ -365,9 +365,9 @@ expansions:
     bytes: 102091
     links: 67
     joints: 84
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp050
     hardware_profile: mock
@@ -375,9 +375,9 @@ expansions:
     bytes: 101402
     links: 67
     joints: 85
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp050
     hardware_profile: gazebo
@@ -385,9 +385,9 @@ expansions:
     bytes: 102418
     links: 67
     joints: 83
-  - source: upperbody-sw platform pin move (73c7242)
-    sha: 601beb4cc822245649d9e221fc392a631f9ca83a
-    platform_sw_pin: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: upperbody-sw platform pin move (19c62eb)
+    sha: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_upperbody_description/urdf/combined_robot.xacro
     base_plate: bp050
     hardware_profile: real
@@ -428,8 +428,8 @@ expansions:
     bytes: 39689
     links: 25
     joints: 24
-  - source: platform-sw 73c7242 (platform-sw main for rc.2)
-    sha: 73c72423a02b24e9d282b4bb8d48c83354115290
+  - source: platform-sw 19c62eb (platform-sw main for rc.2)
+    sha: 19c62eb7dc374c442bcc93a541002bb460cce206
     file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
     arguments: defaults
     sha256: 0b419677489d38b7c8dbe46bc012da8ccd5c2b0d035e8d0e59f1b7d7d8266ead

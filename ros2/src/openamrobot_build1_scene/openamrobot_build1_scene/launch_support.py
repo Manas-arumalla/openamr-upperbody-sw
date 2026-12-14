@@ -79,7 +79,7 @@ def engine_notes(engine, devices):
                      "docs/build1_scene.md has the measurement")
     elif not devices:
         notes.append("With DART the grippers do not move in the fast and fine profiles: the fingers rest on their joint limit, "
-                     "and DART does not apply the position command to a joint on its limit (upperbody-sw #101). For gripper "
+                     "and at gz_ros2_control's default position gain (0.1) they do not leave it (upperbody-sw #101). For gripper "
                      "work without devices pass "
                      f"physics_engine:={MIMIC_ENGINES[0]} and do not drive")
     return notes

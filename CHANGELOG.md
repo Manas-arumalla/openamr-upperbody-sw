@@ -5,12 +5,12 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
-### Changed (13 Dec 2026; platform pin 73c7242, platform-sw main for rc.2, with the lock)
+### Changed (13 Dec 2026; platform pin 19c62eb, platform-sw main for rc.2, with the lock)
 
-- `upstream_pins.yaml`: openamr-platform-sw `2ac4070` -> `73c7242` (platform-sw main for rc.2, platform-sw #240). The description gains
+- `upstream_pins.yaml`: openamr-platform-sw `2ac4070` -> `19c62eb` (platform-sw main for rc.2, platform-sw #240). The description gains
   platform-sw #53 (the Gemini 336L RGB-D Gazebo sensor on `base_camera_link`) and #156 (LiDAR minimum range 0.05 m); no inertial line
   changes. README, `docs/simulators.md`, `mass_provenance.yaml` and `test_mass_export_source.py` state the new pin.
-- **Lock:** 6 combined-model entries and 1 base-model entry for `73c7242` in `simulation/digital_twin.lock.yaml`, computed with
+- **Lock:** 6 combined-model entries and 1 base-model entry for `19c62eb` in `simulation/digital_twin.lock.yaml`, computed with
   `reproduce_lock.py`'s functions; the mirror regenerated with `mirror_lock.py`. `reproduce_lock.py`: 35 of 35 entries identical.
   The generated MuJoCo model is the same as at `2ac4070` except its header (the expansion hash).
 - `test_camera_fov.py`: the base camera pairs with #53's sensor, which is now in the pin; the controls retype, re-angle and remount

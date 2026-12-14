@@ -237,4 +237,4 @@ with the same radius and separation. The wheels turned up to 3 % more than the c
 2. `openamrobot_upperbody_gazebo`: the same lift fix, if the owner adopts this one.
 3. Base: the bare chassis step of D8 in openamr-platform-sw, then #150 measured with `scn17_base_yaw_fast`; find how
    the arm pose changes the wheel contact (contact forces per wheel edge); then the lift, arms and payload steps.
-4. Grippers on DART: check whether the same limit behaviour stops the fingers.
+4. Grippers on DART: check whether the same limit behaviour stops the fingers. Checked on 14 Dec 2026 (#101): it does.

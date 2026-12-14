@@ -264,6 +264,8 @@ host test client then reports 26.4 V and 55 %, values that only the trace holds.
   | Bullet Featherstone | 0.866 m for 1.200 m, 0.0 degrees for 171.7 | move | mimic constraint |
 
   Three contact experiments did not change the Bullet result. The launch prints the limit of the chosen engine.
+  Why the grippers do not move on DART: the fingers rest on their joint limit (closed = 0), and DART does not apply the
+  position command to a joint on its limit. With the finger limits moved 0.01 rad past 0 they move (#101, 14 Dec 2026).
   Use DART for every run that drives. Use Bullet Featherstone for gripper work in `fast` and `fine`, at a station.
 - **Castors.** The description holds the castors on fixed joints. They are frictionless sliders, not swivel castors.
 - **Speed.** On a 4-core machine without a graphics card the full stack ran at a real-time factor of about 0.25.

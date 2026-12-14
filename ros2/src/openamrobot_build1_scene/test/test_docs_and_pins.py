@@ -10,6 +10,7 @@ from conftest import PACKAGE_DIR, REPOSITORY, load_yaml, package_path
 
 DOC = os.path.join(REPOSITORY, "docs", "build1_scene.md")
 WORKFLOW = os.path.join(REPOSITORY, ".github", "workflows", "build1-scene-tests.yml")
+SCENE_LANE = os.path.join(REPOSITORY, ".github", "workflows", "build1-scene-lane.yml")
 
 
 def read(path):
@@ -18,7 +19,7 @@ def read(path):
 
 
 def own_text_files():
-    files = [DOC, WORKFLOW]
+    files = [DOC, WORKFLOW, SCENE_LANE]
     for pattern in ("*.md", "*.txt", "*.xml", "config/*", "launch/*", "scripts/*", "test/*.py", "urdf/*", "traces/*", "rviz/*",
                     "openamrobot_build1_scene/*.py"):
         files += glob.glob(os.path.join(PACKAGE_DIR, pattern))
@@ -48,15 +49,20 @@ def test_arm_driver_pins_equal_those_of_the_emulator_package():
 
 def test_the_workflow_reads_the_pins_file_and_fails_on_blocked():
     workflow = read(WORKFLOW)
-    assert "config/pins.yaml" in workflow and "ubuntu-24.04" in workflow and "jazzy" in workflow
-    assert "modprobe vcan" in workflow and "setup_vcan_all.sh" in workflow
-    assert "sparse-checkout: ros2/src/openamrobot_sil" in workflow, "only openamrobot_sil of the open platform PR may be built"
-    assert '[ "${TEST_RC:-1}" = "0" ] && [ "${COUNT_RC:-1}" = "0" ]' in workflow
-    assert not re.search(r"[0-9a-f]{40}", re.sub(r"uses: \S+@[0-9a-f]{40}", "", workflow)), "pins belong in pins.yaml"
+    dispatcher = yaml.safe_load(workflow)["jobs"]
+    for job in ("scene", "r1_retry"):
+        assert dispatcher[job]["uses"] == "./.github/workflows/build1-scene-lane.yml"
+    lane = read(SCENE_LANE)
+    assert "config/pins.yaml" in lane and "ubuntu-24.04" in lane and "jazzy" in lane
+    assert "modprobe vcan" in lane and "setup_vcan_all.sh" in lane
+    assert "sparse-checkout: ros2/src/openamrobot_sil" in lane, "only openamrobot_sil of the open platform PR may be built"
+    assert '[ "${TEST_RC:-1}" = "0" ] && [ "${COUNT_RC:-1}" = "0" ]' in lane
+    assert not re.search(r"[0-9a-f]{40}", re.sub(r"uses: \S+@[0-9a-f]{40}", "", lane)), "pins belong in pins.yaml"
     names = set(re.findall(r"test_(scn\d\d_\w+)\.py", " ".join(os.listdir(package_path("test")))))
     listed = set()
     for group in re.findall(r'tests: "\^test_scn\(([^)]*)\)\$"', workflow):
         listed |= {f"scn{part}" for part in group.split("|")}
+    assert "01_drive" in dispatcher["r1_retry"]["with"]["tests"]
     assert names == listed, f"scenario tests and workflow groups differ: {sorted(names ^ listed)}"
 
 
@@ -165,7 +171,7 @@ def test_the_scene_tests_build_openamrobot_sil_with_the_clock_contract():
     with open(os.path.join(REPOSITORY, ".github", "workflows", "baseline1-acceptance.yml"), encoding="utf-8") as f:
         acceptance = yaml.safe_load(f)
     assert pins["platform_sw_sil"]["sha"] == acceptance["env"]["PLATFORM_SW_SHA"]
-    for name in ("build1-scene-tests.yml", "build1-arm-diagnostics.yml"):
+    for name in ("build1-scene-lane.yml", "build1-arm-diagnostics.yml"):
         with open(os.path.join(REPOSITORY, ".github", "workflows", name), encoding="utf-8") as f:
             text = f.read()
         assert "steps.pins.outputs.platform_sw_sil" in text and "steps.pins.outputs.platform_sw_pr145" not in text, name

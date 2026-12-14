@@ -79,6 +79,7 @@ def _drive_goal(rig, log, distance):
     goal.pose.pose.position.x, goal.pose.pose.position.y = float(x), float(y)
     goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(yaw / 2.0), math.cos(yaw / 2.0)
     goal.behavior_tree = os.path.join(get_package_share_directory("openamrobot_nav2"), "behavior_trees", DRIVE_TREE)
+    log.data["station_goal"] = {"x": x, "y": y, "from_map": here is not None}
     return goal
 
 
@@ -87,6 +88,20 @@ def _send_drive(rig, log, distance):
     if handle is None:
         raise ScenarioFailed("Nav2 navigate_to_pose did not accept the drive goal")
     return handle
+
+
+def _record_station_approach(rig, log, status, result):
+    if status != 6:
+        return
+    from openamrobot_build1_scene.baseline1 import map_pose
+
+    goal = log.data["station_goal"]
+    final = map_pose(rig) if goal["from_map"] else None
+    error = math.hypot(final[0] - goal["x"], final[1] - goal["y"]) if final is not None else None
+    log.data["station_approach"] = {
+        "tree": DRIVE_TREE, "status": status, "final_map_error_m": error,
+        "error_message": getattr(result, "error_msg", ""),
+    }
 
 
 def _distance(a, b):
@@ -120,7 +135,8 @@ class CmdVel:
 def drive(rig, log):
     limits(rig, log, LIMIT_ZLAC)
     truth0, odom0 = rig.truth(), rig.odom()
-    status, _ = rig.wait_result(_send_drive(rig, log, 2.0), 90.0, "drive 2 m")
+    status, result = rig.wait_result(_send_drive(rig, log, 2.0), 90.0, "drive 2 m")
+    _record_station_approach(rig, log, status, result)
     log.require(rig.succeeded(status), f"navigate_to_pose 2 m ahead ended with status {status}")
     log.quantity("drive_settle_time", rig.wait_stopped(10.0), "s of Gazebo time", note="until below 0.01 m/s and 0.02 rad/s for 0.5 s")
     truth1, odom1 = rig.truth(), rig.odom()
@@ -970,7 +986,8 @@ def cancel_resume(rig, log):
     rig.sleep_sim(2.0)
     log.quantity("base_motion_while_stopped", _distance(rig.truth(), held), "m", low=0.0, high=0.01, note="over 2 s of Gazebo time")
     driven = _distance(start, rig.truth())
-    status, _ = rig.wait_result(_send_drive(rig, log, 2.0 - driven), 90.0, "resumed drive")
+    status, result = rig.wait_result(_send_drive(rig, log, 2.0 - driven), 90.0, "resumed drive")
+    _record_station_approach(rig, log, status, result)
     log.require(rig.succeeded(status), f"the resumed drive ended with status {status}")
     rig.wait_stopped(10.0)
     log.quantity("base_total_ground_truth_distance", _distance(start, rig.truth()), "m", low=1.85, high=2.15)

@@ -40,7 +40,8 @@ Args
   physics_engine  the gz-physics plugin for whichever world is loaded (default gz-physics-dartsim-plugin: DART, the engine
             platform-sw tuned the base's DiffDrive on, so this launch does not re-baseline someone else's physics).
             DART cannot run this model's grippers: its fingers do not follow position commands and it has no mimic
-            constraint, so finger_joint2 never follows finger_joint1. Pass gz-physics-bullet-featherstone-plugin to
+            constraint, so finger_joint2 never follows finger_joint1. The fingers rest on their joint limit, and at the
+            default position gain (0.1) they do not leave it (#101). Pass gz-physics-bullet-featherstone-plugin to
             move the grippers (G02 does). See the package README.
   rviz      true | false     (default false) RViz2 with the fixed frame `odom`, beside the simulator, for a person
 """

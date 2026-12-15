@@ -5,6 +5,14 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Changed (14 Dec 2026; the reason the grippers do not move on DART, #101; text only)
+
+- The DART notes now give the measured reason: the fingers rest on their joint limit (closed = 0), and at gz_ros2_control's
+  default position gain (0.1) they do not leave it. With the finger limits moved 0.01 rad past 0, or with the gain at 5.0 (tests,
+  not committed), the grippers move on DART; an arm joint resting on its limit behaves the same (#126). In the `KNOWN LIMIT` note of `build1.launch.py`
+  (`launch_support.engine_notes`), the build1_scene README's Known limits, the `sim.launch.py` docstring, and item 4 of
+  `docs/build1_lift_and_base_diagnosis.md`. No value or behaviour changes; the fix is chosen after rc.2.
+
 ### Changed (14 Dec 2026; hardware rev23)
 
 - `combined_robot.xacro` declares `compute_variant` (default `A`) for the platform description's rev23 compute links

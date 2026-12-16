@@ -48,6 +48,8 @@ if(BUILD_TESTING)
   # the expansion: <dynamics> on all 16 arm and gripper joints of the simulated model, none in the real profile, nothing else moved
   ament_add_pytest_test(sim_dynamics_urdf test/test_sim_dynamics_urdf.py TIMEOUT 600)
   ament_add_pytest_test(t04_frame_contract test/test_t04_frame_contract.py TIMEOUT 600)
+  # hardware rev23: compute_variant declared with default A; the default expansion has no option-B compute link
+  ament_add_pytest_test(rev23_compute_variant test/test_rev23_compute_variant.py TIMEOUT 600)
   # The combined robot IS option B's upper body plus the composition: every frame at the same pose, the rev19.0 numbers.
   ament_add_pytest_test(t04_optb_composition test/test_t04_optb_composition.py TIMEOUT 600)
   ament_add_pytest_test(t11_planar test/test_t11_planar.py TIMEOUT 600)

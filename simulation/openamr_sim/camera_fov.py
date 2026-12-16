@@ -13,8 +13,8 @@ states the vertical angle (fovy) and, when the camera carries a resolution, its 
 import math
 
 # MuJoCo camera -> the frames a Gazebo sensor of the same camera is mounted on, and the legacy sensor used when none is. platform-sw
-# #53 (merged 7 Dec 2026, after the pins 8e7a454 and 2ac4070) adds the Gemini 336L as `gemini_rgbd_sensor` (type rgbd_camera) on
-# base_camera_link; before it, the base camera's only Gazebo sensor is `camera_sensor` on the legacy camera_link.
+# #53 (merged 7 Dec 2026; in the pin since 19c62eb, not in 8e7a454 or 2ac4070) adds the Gemini 336L as `gemini_rgbd_sensor` (type
+# rgbd_camera) on base_camera_link; before it, the base camera's only Gazebo sensor is `camera_sensor` on the legacy camera_link.
 PAIRS = {"base_camera": {"frames": ("base_camera_link", "base_camera_color_optical_frame"), "legacy": "camera_sensor"}}
 CAMERA_TYPES = ("CAMERA", "RGBD_CAMERA", "DEPTH_CAMERA")
 

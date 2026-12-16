@@ -60,6 +60,11 @@
          off             off, to compare a simulation with and without them
        The real profile never carries <dynamics> on an OpenArm joint. -->
   <xacro:arg name="sim_dynamics" default="auto"/>
+  <!-- Compute variant of the base, hardware rev23 (data pack issue 2, 14 Dec 2026): A (default, the standard build, Orin on
+       the J401 carrier) or B (the option, Jetson AGX Thor Developer Kit with the DDR-240B-24 on the lower panel LWP-01). Read by
+       the included platform description (robo_urdf.urdf.xacro, compute.xacro), which validates the value and adds the links;
+       declared here so the combined model's default is A. A platform pin older than the arg ignores it. No launch file passes it. -->
+  <xacro:arg name="compute_variant" default="A"/>
 
   <!-- Args are read as raw strings: xacro would otherwise turn "false"/"true" (any case) and numerals into
        bool/number, and the accepted-value check below compares strings. The quotes + lazy_eval="false" keep them str. -->

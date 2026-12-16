@@ -93,7 +93,7 @@ def test_scn17_dart_joint4_alone_is_xfail_not_a_failure(scenarios):
 ])
 def test_anything_outside_the_scope_still_fails(scenarios, scenario, engine, side, unmoved):
     log = _park_check(scenarios, scenario, engine, side, unmoved)
-    assert log.failures and "did not move" in log.failures[0]
+    assert any("the controller reported success but the arm did not move" in failure for failure in log.failures)
     assert not log.data.get("expected_failures")
 
 

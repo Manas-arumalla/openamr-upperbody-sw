@@ -14,6 +14,34 @@ All notable changes to this repository. Evidence for the description is static a
 - `simulators.yml`: the `mujoco` job also runs `simulation/scenes/grocery/tests` on the bp000 model it generates.
 - `docs/simulators.md`: section "Grocery scene (MuJoCo)".
 
+### Changed (14 Dec 2026; the reason the grippers do not move on DART, #101; text only)
+
+- The DART notes now give the measured reason: the fingers rest on their joint limit (closed = 0), and at gz_ros2_control's
+  default position gain (0.1) they do not leave it. With the finger limits moved 0.01 rad past 0, or with the gain at 5.0 (tests,
+  not committed), the grippers move on DART; an arm joint resting on its limit behaves the same (#126). In the `KNOWN LIMIT` note of `build1.launch.py`
+  (`launch_support.engine_notes`), the build1_scene README's Known limits, the `sim.launch.py` docstring, and item 4 of
+  `docs/build1_lift_and_base_diagnosis.md`. No value or behaviour changes; the fix is chosen after rc.2.
+
+### Changed (14 Dec 2026; hardware rev23)
+
+- `combined_robot.xacro` declares `compute_variant` (default `A`) for the platform description's rev23 compute links
+  (openamr-platform-sw #246): `A` the Orin on the J401 carrier, `B` the Jetson AGX Thor Developer Kit with the DDR-240B-24 on the
+  lower panel LWP-01, never both. No launch file passes it. `test_rev23_compute_variant.py` (2 tests).
+- Not changed: the lift stop sensors and the flag rod stay. The rev22 to rev23 change note does not list them as removed, and the
+  three stop sensors are inputs of the lift controller CTL-017 (stop logic, owner decision needed).
+
+### Changed (13 Dec 2026; platform pin 19c62eb, platform-sw main for rc.2, with the lock)
+
+- `upstream_pins.yaml`: openamr-platform-sw `2ac4070` -> `19c62eb` (platform-sw main for rc.2, platform-sw #240). The description gains
+  platform-sw #53 (the Gemini 336L RGB-D Gazebo sensor on `base_camera_link`) and #156 (LiDAR minimum range 0.05 m); no inertial line
+  changes. README, `docs/simulators.md`, `mass_provenance.yaml` and `test_mass_export_source.py` state the new pin.
+- **Lock:** 6 combined-model entries and 1 base-model entry for `19c62eb` in `simulation/digital_twin.lock.yaml`, computed with
+  `reproduce_lock.py`'s functions; the mirror regenerated with `mirror_lock.py`. `reproduce_lock.py`: 35 of 35 entries identical.
+  The generated MuJoCo model is the same as at `2ac4070` except its header (the expansion hash).
+- `test_camera_fov.py`: the base camera pairs with #53's sensor, which is now in the pin; the controls retype, re-angle and remount
+  that sensor instead of adding a copy, and a new control checks that a change of the legacy `camera_sensor` is not seen. The parity
+  table is unchanged (Gazebo 960 checks, 2 failures: base_link friction, platform-sw #218; MuJoCo 2981, 0).
+
 ### Changed (8 Dec 2026; finger collision, option A of #111)
 
 - **Finger collision from openarm_mujoco's convex pieces.** The generator loads the four collision pieces per finger (class

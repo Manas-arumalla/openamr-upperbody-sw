@@ -5,7 +5,7 @@ note: Mirror of the combined-model expansion hashes of the digital-twin lock sim
 lock:
   repository: openAMRobot/openamr-upperbody-sw
   file: simulation/digital_twin.lock.yaml
-  sha256: 96d79890e22baf9845d549d60de0e778843e57b9ea4b46d5d498bc82eb031203
+  sha256: 2cf4d7201449a09620f823de9ccd69f00f1ba1a8577114f32e21d3357c130565
   lock_date: '2026-12-10'
   normalisation: banner line removed; prefix path replaced by $PREFIX
 entries:
@@ -321,6 +321,84 @@ entries:
   bytes: 100630
   links: 67
   joints: 84
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: mock
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 6c93e40b47e212872e2fc4bf913c4d7c79e04a057e57535b348b1601fcc4748d
+  bytes: 101402
+  links: 67
+  joints: 85
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: e4bea9d6cdccde85858cbdbd0a3d44082690e8a0fdf20b9cb86f73d752eb040e
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: gazebo
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 9d06f95819655dd3946e7878e4b61df6520fd0043bf7eb3715f2ed7b4d593854
+  bytes: 102418
+  links: 67
+  joints: 83
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp000
+    hardware_profile: real
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: ac51965bbcefe2642b83103065f4fa534517f7259506321b9b4d7da7166a22b7
+  bytes: 102091
+  links: 67
+  joints: 84
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: mock
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: f4d116426a8f534a3e24fefe9704c8a4daf9079d8fb48f036fa1acf27aa0950c
+  bytes: 101402
+  links: 67
+  joints: 85
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: e4bea9d6cdccde85858cbdbd0a3d44082690e8a0fdf20b9cb86f73d752eb040e
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: gazebo
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: 6d8cfd5a0ce43cd39353dbb94e9a1ee57249f29f5e12cff7e473f070bedb7570
+  bytes: 102418
+  links: 67
+  joints: 83
+- source: upperbody-sw platform pin move (19c62eb)
+  commit: 5c9e4e9bfb70c72e2ffdd3112766b88a0c3f8abe
+  inputs:
+    description_digest: c77984c5b4b879b6ce7da9b6cf4d1e2e4406b7dbfc56102c69a8c1cadce48dbf
+    platform_sw_pin: 19c62eb7dc374c442bcc93a541002bb460cce206
+    openarm_description_pin: 14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831
+    base_plate: bp050
+    hardware_profile: real
+    xacro_package_version: pypi:xacro==2.1.1
+  sha256: de9cd9bcfd94d7ad07d6c051bd27064de9f14cf0c677090679906ea0355a9a2f
+  bytes: 102091
+  links: 67
+  joints: 84
 base_model:
 - source: platform-sw main
   commit: 07417783bb602c233f7011599dc12e4d81e38a04
@@ -348,6 +426,13 @@ base_model:
   file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
   sha256: 5b83ce50083269c6ca133baef432fba52d50ed71a8f002cc0e832cf41a101d77
   bytes: 39689
+  links: 25
+  joints: 24
+- source: platform-sw 19c62eb (platform-sw main for rc.2)
+  commit: 19c62eb7dc374c442bcc93a541002bb460cce206
+  file: ros2/src/openamrobot_description/urdf/robo_urdf.urdf.xacro
+  sha256: 0b419677489d38b7c8dbe46bc012da8ccd5c2b0d035e8d0e59f1b7d7d8266ead
+  bytes: 41150
   links: 25
   joints: 24
 xacro:

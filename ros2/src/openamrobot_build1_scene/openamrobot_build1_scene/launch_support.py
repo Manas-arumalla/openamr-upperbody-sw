@@ -78,8 +78,9 @@ def engine_notes(engine, devices):
                      "and 0.87 m of travel for 1.20 m of odometry. Do not use this engine for a run that drives. "
                      "docs/build1_scene.md has the measurement")
     elif not devices:
-        notes.append("With DART the grippers do not move in the fast and fine profiles: the position servo of gz_ros2_control "
-                     "stalls on the finger joints (openamrobot_upperbody_gazebo README). For gripper work without devices pass "
+        notes.append("With DART the grippers do not move in the fast and fine profiles: the fingers rest on their joint limit, "
+                     "and at gz_ros2_control's default position gain (0.1) they do not leave it (upperbody-sw #101). For gripper "
+                     "work without devices pass "
                      f"physics_engine:={MIMIC_ENGINES[0]} and do not drive")
     return notes
 

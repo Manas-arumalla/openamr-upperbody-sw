@@ -31,7 +31,7 @@ Simulation is development evidence only. Nothing here is hardware evidence, phys
 | Input | Pin | Where it is pinned |
 |---|---|---|
 | openamr-upperbody-sw description | locked digest `9dcaa6c2` (the files xacro reads) at PR #66 `6fe5e9c`; PR #66 head `5adeba3` adds a text note to `openarm_v2.yaml`, so its digest is `e4bea9d6` and the expansion hashes are unchanged | `simulation/expansion_lock.yaml` |
-| openamr-platform-sw (base description) | `2ac40702deaf3533f9612a1e05d1ea9bb41b996c` (the rc.1 release manifest) | `config/upstream_pins.yaml` |
+| openamr-platform-sw (base description) | `19c62eb7dc374c442bcc93a541002bb460cce206` (platform-sw main for rc.2, with the rc.1 effective track: platform-sw #240) | `config/upstream_pins.yaml` |
 | openamr-platform-sw (wheel friction, #135) | `07417783bb602c233f7011599dc12e4d81e38a04` | `engine_overrides.yaml` sources |
 | enactic/openarm_description | `14ff67b638ff1c738a1b9a6be8aaa5ce5ed2c831` | `config/upstream_pins.yaml` |
 | enactic/openarm_ros2 (gripper gains) | `4e837e1d0dae692ff67b560b69d8d281d7a8d4ed` | `config/upstream_pins.yaml` |
@@ -240,11 +240,13 @@ model does with it, and `parity_report.py` prints it per backend, marked as a de
 ### Cameras: field of view in Gazebo and MuJoCo
 
 `simulation/openamr_sim/camera_fov.py` reads the camera sensors of the Gazebo SDF and the cameras of the MuJoCo model, and
-`parity_report.py` prints them (`simulation/tests/test_camera_fov.py`, with a control on each side). Gazebo has one camera sensor,
-`camera_sensor` on `camera_link` (platform-sw, provisional: #53): 1.047 rad horizontal at 640 x 480, so 46.82 degrees vertical. It pairs
-with MuJoCo's `base_camera`, which since #100 takes the Gemini 336L datasheet's 68 degrees vertical (94.36 horizontal at 1280 x 800):
-the report shows a declared difference until #53 updates the Gazebo sensor. (Before #100 MuJoCo took the sensor's angle and the
-report showed "same".) The head and wrist cameras have no Gazebo sensor; Isaac's import takes no sensors.
+`parity_report.py` prints them (`simulation/tests/test_camera_fov.py`, with a control on each side). Gazebo's base camera sensor is
+`gemini_rgbd_sensor` (rgbd_camera) on `base_camera_link`, the Gemini 336L of platform-sw #53, in the pin since the rc.2 platform
+commit: 1.047 rad horizontal at 640 x 480, so 46.82 degrees vertical (provisional simulation settings, per #53). It pairs with MuJoCo's
+`base_camera` because it sits on the camera's own frame; the legacy `camera_sensor` on `camera_link` (the same angles) is the fallback
+when no sensor is mounted there, as at the earlier pins. MuJoCo's `base_camera` takes the Gemini 336L datasheet's 68 degrees vertical
+(94.36 horizontal at 1280 x 800), so the report shows a declared difference until #53's provisional settings follow the datasheet.
+(Before #100 MuJoCo took the sensor's angle and the report showed "same".) The head and wrist cameras have no Gazebo sensor; Isaac's import takes no sensors.
 
 One table for all backends: `simulation/tools/parity_report.py --evidence <SIM_EVIDENCE_DIR>` reads the parity evidence the tests write
 (and `check_usd.py --json` output for Isaac) and prints checks, failures and largest error per parameter class and backend. A backend
@@ -264,12 +266,12 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
 
 ### Findings (reported, not changed: no kinematics, mass or limit changes here)
 
-1. **Drive wheels at rest.** At platform-sw `2ac4070` the drive wheel collision radius is 0.098 m, the loaded radius, on an axle
+1. **Drive wheels at rest.** At platform-sw `2ac4070` and at the rc.2 pin `19c62eb` (the MuJoCo model is the same at both) the drive wheel collision radius is 0.098 m, the loaded radius, on an axle
    0.098 m above `base_footprint` (platform-sw #164). On a floor the base settles 0.19 mm into the soft contact and pitches 0.14 degrees
    (bp000; bp050 0.17 mm and 0.20 degrees) onto the front castors. At the earlier pin `8e7a454` the radius was 0.100 m: the base rose
    1.82 mm and pitched 0.59 degrees. The rear castors never touch, so the swivel check covers the front pair only. The same geometry
    is in Gazebo, where the spawn height is 0.0 for the same reason.
-2. **Gazebo friction.** At `2ac4070` the wheel and castor friction reach Gazebo as `mu1`/`mu2` tags (platform-sw #135). base_link's
+2. **Gazebo friction.** At `2ac4070` and `19c62eb` the wheel and castor friction reach Gazebo as `mu1`/`mu2` tags (platform-sw #135). base_link's
    friction is still a `<surface>` block, which the URDF to SDF conversion drops (platform-sw #218). At `8e7a454` all of them were
    dropped.
 3. **openarm base_link CoM.** openarm_description gives the arm base_link CoM at x +2.53 mm, z +0.03 mm in the base frame;
@@ -277,9 +279,9 @@ Local results, MuJoCo 4.0.1, bp000 (bp050 alike):
 4. **Camera fields of view.** The base camera is the Gemini 336L on `base_camera_color_optical_frame` (the C9 `base` stream), with the
    vertical field of view of its RGB module from the Orbbec Gemini 330 Series Datasheet V1.6, Table 3-4-5: 68 degrees (94 horizontal,
    16:10, 1280 x 800, tolerance 3 degrees; page 19 of the PDF named in `engine_overrides.yaml`). The camera carries the sensor's
-   `resolution` 1280 x 800, so a render at the model's own size keeps the 94 degree horizontal angle; a test checks both. The legacy
-   `camera_link` and its Gazebo sensor (1.047 rad horizontal at 640 x 480, provisional in platform-sw #53) are not 2.0 hardware: Gazebo
-   and MuJoCo differ here on purpose, a declared difference. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
+   `resolution` 1280 x 800, so a render at the model's own size keeps the 94 degree horizontal angle; a test checks both. Gazebo's
+   Gemini sensor (platform-sw #53) is provisional, 1.047 rad horizontal at 640 x 480, and the legacy `camera_link` with its sensor is
+   not 2.0 hardware: Gazebo and MuJoCo differ here on purpose, a declared difference. Head and wrist cameras use MuJoCo's 45 degrees until a datasheet is filed.
 
 ## The arms against openarm_mujoco
 

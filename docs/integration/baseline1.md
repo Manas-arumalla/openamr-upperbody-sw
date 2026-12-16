@@ -127,8 +127,9 @@ Settings declared in every leg:
   the DDS benchmark (#89). The robot's middleware beyond acceptance stays the owners' decision.
 - Station alignment: openamr-platform-sw #167 on (simulation-only base camera), `station_alignment: 0` is the revert run.
 - Profile: sim-oracle (object and planning poses from simulator ground truth); not a perception result.
-- Retreat: `forward` (Alex, 20 Nov 2026): Nav2 spin by pi in place, then a 0.30 m forward NavigateToPose with #164's
-  station tree, the goal built from the map pose, no reverse motion; `BASELINE1_RETREAT: forward` in the workflow, `retreat` in each leg's
+- Retreat: `forward` (Alex, 20 Nov 2026): Nav2 spin by pi in place, then a 0.30 m straight FollowPath path in the odom
+  frame from the odometry pose, sent to controller_server (16 Dec 2026; before that a NavigateToPose goal in map), no
+  reverse motion; `BASELINE1_RETREAT: forward` in the workflow, `retreat` in each leg's
   `declaration.json` (the evidence gate requires it). Platform pin with the no-reverse Nav2 configuration:
   openamr-platform-sw #178 (`nav/baseline1-no-reverse-on-175`, 0aa8e14 on 9af88e7), candidate until merged.
 
@@ -143,13 +144,26 @@ branch) `/backup` has no server: `send_goal` waits 120 s, the goal is not accept
 |---|---|---|---|---|
 | `backup` | 0.30 m straight back, Nav2 BackUp | allowed | not possible (no server, smoother clamps reverse) | keeps a general, directly callable reverse action in Nav2 |
 | `departure` | 0.30 m straight back at 0.10 m/s, harness publisher on `cmd_vel_smoothed`, retreat phase only, 10 s cap | refused: 5 reverse paths enabled | allowed, the only reverse of the run | below the smoother; on #90's chain also below the stop gate, so it needs a contract change request there (a mux input and a departure-only smoother exception) |
-| `forward` | Nav2 spin by pi in place, then a 0.30 m forward NavigateToPose with #164's station tree | allowed | allowed, through the normal chain | half turn next to the shelf: 0.141 m measured clearance (#93, closed shelf, base 0.088 m past the station, arms in park), geometry only, carry pose not measured |
+| `forward` | Nav2 spin by pi in place, then a 0.30 m straight FollowPath path in odom (StationRetreat, station goal checker) | not possible (no StationRetreat controller) | not possible there; allowed on the rc.2 platform (19c62eb), through the normal chain | half turn next to the shelf: 0.141 m measured clearance (#93, closed shelf, base 0.088 m past the station, arms in park), geometry only, carry pose not measured |
 
 Checks per option: `retreat_<option>_allowed` (preconditions), then for `departure` the peak command, time, distance
 along the heading (-0.35 to -0.25 m), heading change and peak reverse speed from ground truth; for `forward` the turn
 status and heading change (170 to 180 deg), drift in the turn (0.05 m), forward status, distance from the station
-(0.25 to 0.35 m) and peak reverse speed (at most 0.02 m/s). `test_station_departure.py` (12 tests) runs every option
-against both configurations.
+(0.25 to 0.35 m) and peak reverse speed (at most 0.010 m/s). `test_station_departure.py` runs every option against
+both configurations and the rc.2 one.
+
+Forward stage as a path in odom (16 Dec 2026). The retreat is a relative move. As a NavigateToPose goal in map it
+picked up three errors of 1 to 5 cm (goal from a sampled AMCL pose, AMCL shift during the drive, planner path on the
+0.05 m grid): batch 2 of rc.2 R1 travelled 0.251 to 0.343 m for 0.30 m asked, and one leg ended ABORTED after 35 s of
+turning in place (runs 49585298668, 49585358326). The path has a pose every 0.05 m: with the two end poses only,
+StationRetreat turned in place until the progress checker aborted (4 of 4 on platform 19c62eb). `allowed` also needs
+the controller and the goal checker registered and the controller not a reverse path (D-19). Observed, not gated:
+`retreat_forward_cumulative_rotation` (sum of |heading steps| over the stage) and `retreat_forward_path_poses`. No
+guard changed. The cancellation check runs a second time on such a direct goal with the same limits
+(`cancel_follow_path_*`, read by the strict cancellation gate); the NavigateToPose check is unchanged. Not covered: the
+software Stop gate does not track `follow_path`, so a Stop during the forward stage stops the base and refuses Resume
+while the controller commands, and the goal ends ABORTED on the progress checker instead of CANCELED (one run on the
+platform bringup).
 
 Pins: openamr-platform-sw `960e2e5` (#178, candidate until merged): integration branch `fb25be1` with #169 merged
 (`9af88e7`, #175) and the no-reverse Nav2 configuration (0aa8e14 cherry-picked) (#164 at `09f9a85`, BackUp removed from its trees; #167 at

@@ -335,7 +335,13 @@ def end_of_mission_cancel(rig, log):
     if not enabled:
         return None
     log.event(f"cancel check at position {options.get('position')}: after the retreat, before the evidence close")
-    return baseline1_cancel.step(rig, log, pose=lambda: map_pose(rig), config=options)
+    record = baseline1_cancel.step(rig, log, pose=lambda: map_pose(rig), config=options)
+    # The forward retreat sends a FollowPath goal straight to controller_server: the same check on such a goal.
+    direct = baseline1_cancel.direct(options)
+    if direct is not None:
+        log.event("cancel check on a direct FollowPath goal, the goal of the forward retreat")
+        baseline1_cancel.step(rig, log, config=direct)
+    return record
 
 
 def retreat_then_cancel(rig, log):

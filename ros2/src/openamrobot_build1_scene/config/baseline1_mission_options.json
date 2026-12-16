@@ -28,7 +28,17 @@
     "max_hold_displacement_m": 0.01,
     "max_hold_yaw_change_rad": 0.02,
     "max_cmd_vel_abs": 0.001,
-    "cmd_vel_topic": "/cmd_vel"
+    "cmd_vel_topic": "/cmd_vel",
+    "direct_follow_path": {
+      "_comment": "The same check on the goal the forward retreat now sends (16 Dec 2026): a FollowPath goal straight to controller_server, a straight path goal_distance_m long in frame from the odometry pose. Runs right after the NavigateToPose check, which stays as it is. Every limit above applies unchanged; only the keys below differ. Its checks are named cancel_follow_path_*, so the strict cancellation gate reads them too.",
+      "check_prefix": "cancel_follow_path",
+      "record_key": "cancel_check_follow_path",
+      "action": "/follow_path",
+      "frame": "odom",
+      "path_step_m": 0.05,
+      "controller_id": "StationRetreat",
+      "goal_checker_id": "station_goal_checker"
+    }
   },
   "retreat": {
     "_comment": "station_departure.py. BASELINE1_RETREAT selects how the retreat phase leaves the station. Default forward (turn and forward, no reverse; Alex 20 Nov 2026), set and declared by the acceptance workflow. backup sends no goal and fails: the no-reverse Nav2 behaviour set (openamr-platform-sw #178) has no backup behaviour; departure is a prepared alternative, not enabled. Simulation only.",
@@ -52,15 +62,18 @@
       "simulation_only": true
     },
     "forward": {
-      "_comment": "Turn in place by turn_rad with Nav2's spin behaviour, then a forward NavigateToPose goal forward_m ahead. turn_clearance_measured_m is the smallest shelf clearance of an in-place half turn measured by openamr-upperbody-sw #93 (b4e46dd): closed shelf, base 0.088 m past the station, arms in park, lift L1000. Geometry only. The forward goal uses openamr-platform-sw's navigate_to_station_retreat.xml (PROPOSED, #117: station stage only, StationRetreat Regulated Pure Pursuit controller, station goal checker 0.025 m); the default checker's 0.35 m would accept a 0.30 m goal before the base moves.",
+      "_comment": "Turn in place by turn_rad with Nav2's spin behaviour, then a FollowPath goal on drive_action: a straight path forward_m long in drive_frame from the odometry pose, a pose every path_step_m, with controller_id and goal_checker_id (16 Dec 2026; before: a NavigateToPose goal in map, whose AMCL and planner-grid errors of 1 to 5 cm gave 0.251 to 0.343 m of travel in batch 2 of rc.2 R1). path_step_m: with the two end poses only the controller turned in place until the progress checker aborted (4 of 4 on platform 19c62eb). turn_clearance_measured_m is the smallest shelf clearance of an in-place half turn measured by openamr-upperbody-sw #93 (b4e46dd): closed shelf, base 0.088 m past the station, arms in park, lift L1000. Geometry only. StationRetreat is openamr-platform-sw's forward-only Regulated Pure Pursuit controller and station_goal_checker its 0.025 m checker; the default checker's 0.35 m would accept a 0.30 m path before the base moves.",
       "turn_rad": 3.141592653589793,
       "turn_clearance_measured_m": 0.141,
       "min_clearance_m": 0.05,
       "forward_m": 0.3,
       "spin_action": "/spin",
-      "drive_action": "/navigate_to_pose",
+      "drive_action": "/follow_path",
       "max_reverse_speed_m_s": 0.01,
-      "drive_tree": "navigate_to_station_retreat.xml"
+      "drive_frame": "odom",
+      "path_step_m": 0.05,
+      "controller_id": "StationRetreat",
+      "goal_checker_id": "station_goal_checker"
     }
   }
 }

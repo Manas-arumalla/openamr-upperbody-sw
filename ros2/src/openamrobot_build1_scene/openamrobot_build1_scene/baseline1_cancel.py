@@ -17,6 +17,10 @@ the public action interface (the action's cancel service, as any client would). 
   the callback sim time is used, as before, and the fallback is logged (PROPOSED measurement change, 22 Nov 2026).
 CANCELED is the only pass.
 
+The forward retreat sends a FollowPath goal straight to controller_server (station_departure.py, 16 Dec 2026), so the
+same check runs a second time on such a goal (direct(), cancel_check.direct_follow_path): same limits, checks named
+cancel_follow_path_*. The NavigateToPose check above is unchanged.
+
 verdict() and the helpers have no ROS import: test/test_baseline1_cancel.py runs them on recorded samples. step() runs
 inside the mission. Every check name starts with cancel_, which baseline1_gates.stop_cancel requires.
 Simulation evidence only: a functional check of the action interface, never hardware, physical or safety evidence.
@@ -52,6 +56,18 @@ def enabled(config=None, environ=None):
     environ = os.environ if environ is None else environ
     name = (config or {}).get("env", "BASELINE1_CANCEL_CHECK")
     return environ.get(name, "0") == "1"
+
+
+def direct(config):
+    """The config of the same check on a direct FollowPath goal: `config` with its direct_follow_path keys on top, so
+    every limit is the one of the NavigateToPose check. None when the section is absent."""
+    section = config.get("direct_follow_path")
+    if not section:
+        return None
+    merged = {k: v for k, v in config.items() if k not in ("direct_follow_path", "behavior_tree")}
+    merged.update({k: v for k, v in section.items() if not k.startswith("_")})
+    merged["goal"] = "follow_path"
+    return merged
 
 
 def tree_path(name):
@@ -147,25 +163,27 @@ def verdict(record, config):
     A value that was not measured is None and fails its check: a missing record is never a pass."""
     c = config
     lo, hi = c["mid_way_m"]
-    checks = [dict(name="cancel_goal_accepted", value=bool(record.get("accepted")), unit="bool", low=True, high=True,
-                   note=f"short NavigateToPose goal on {c['action']}, {c['goal_distance_m']} m straight ahead")]
+    p = c.get("check_prefix", "cancel")
+    kind = "FollowPath path" if c.get("goal") == "follow_path" else "NavigateToPose goal"
+    checks = [dict(name=f"{p}_goal_accepted", value=bool(record.get("accepted")), unit="bool", low=True, high=True,
+                   note=f"short {kind} on {c['action']}, {c['goal_distance_m']} m straight ahead")]
     if not record.get("accepted"):
         return checks
     checks += [
-        dict(name="cancel_progress_at_cancel", value=record.get("progress_m"), unit="m", low=lo, high=hi,
+        dict(name=f"{p}_progress_at_cancel", value=record.get("progress_m"), unit="m", low=lo, high=hi,
              note=f"ground truth from the start at the cancel: mid-way of the {c['goal_distance_m']} m goal"),
-        dict(name="cancel_base_speed_at_cancel", value=record.get("speed_m_s"), unit="m/s",
+        dict(name=f"{p}_base_speed_at_cancel", value=record.get("speed_m_s"), unit="m/s",
              low=c["min_speed_at_cancel_m_s"], high=None, note="the base was moving when the cancel was sent"),
-        dict(name="cancel_request_accepted", value=record.get("return_code") == CANCEL_ERROR_NONE
+        dict(name=f"{p}_request_accepted", value=record.get("return_code") == CANCEL_ERROR_NONE
              and (record.get("goals_canceling") or 0) >= 1, unit="bool", low=True, high=True,
              note=f"CancelGoal return_code {record.get('return_code')!r}, goals canceling "
                   f"{record.get('goals_canceling')!r} (0 is ERROR_NONE)"),
-        dict(name="cancel_goal_status", value=record.get("status"), unit="GoalStatus", low=c["expected_status"],
+        dict(name=f"{p}_goal_status", value=record.get("status"), unit="GoalStatus", low=c["expected_status"],
              high=c["expected_status"], note="5 CANCELED, 4 SUCCEEDED, 6 ABORTED, None: no result in time"),
-        dict(name="cancel_time_to_stop", value=record.get("time_to_stop_s"), unit="s of Gazebo time", low=0.0,
+        dict(name=f"{p}_time_to_stop", value=record.get("time_to_stop_s"), unit="s of Gazebo time", low=0.0,
              high=c["max_time_to_stop_sim_s"], note="from the cancel until below 0.01 m/s and 0.02 rad/s for 0.5 s"
                                                     " (rig.wait_stopped); limit of scn07"),
-        dict(name="cancel_distance_after_cancel", value=record.get("distance_after_cancel_m"), unit="m", low=0.0,
+        dict(name=f"{p}_distance_after_cancel", value=record.get("distance_after_cancel_m"), unit="m", low=0.0,
              high=c["max_distance_after_cancel_m"], note="ground truth from the cancel to the stop"),
     ]
     t0, t1 = record.get("window") or (None, None)
@@ -173,13 +191,13 @@ def verdict(record, config):
     odom_d, odom_yaw = displacement(record.get("hold_odom") or [])
     window = f"over {c['hold_window_sim_s']} s of Gazebo time after the stop"
     checks += [
-        dict(name="cancel_hold_ground_truth_displacement", value=truth_d, unit="m", low=0.0,
+        dict(name=f"{p}_hold_ground_truth_displacement", value=truth_d, unit="m", low=0.0,
              high=c["max_hold_displacement_m"], note=window),
-        dict(name="cancel_hold_ground_truth_yaw_change", value=truth_yaw, unit="rad", low=0.0,
+        dict(name=f"{p}_hold_ground_truth_yaw_change", value=truth_yaw, unit="rad", low=0.0,
              high=c["max_hold_yaw_change_rad"], note=window),
-        dict(name="cancel_hold_odometry_displacement", value=odom_d, unit="m", low=0.0,
+        dict(name=f"{p}_hold_odometry_displacement", value=odom_d, unit="m", low=0.0,
              high=c["max_hold_displacement_m"], note=window + ", /odom"),
-        dict(name="cancel_hold_odometry_yaw_change", value=odom_yaw, unit="rad", low=0.0,
+        dict(name=f"{p}_hold_odometry_yaw_change", value=odom_yaw, unit="rad", low=0.0,
              high=c["max_hold_yaw_change_rad"], note=window + ", /odom"),
     ]
     messages = record.get("cmd_vel") or []
@@ -188,12 +206,12 @@ def verdict(record, config):
     by = ("publication time (source_timestamp)" if basis == "publication"
           else "callback sim time (fallback: no source_timestamp)")
     checks += [
-        dict(name="cancel_hold_cmd_vel_peak", value=peak, unit="m/s or rad/s", low=0.0, high=c["max_cmd_vel_abs"],
+        dict(name=f"{p}_hold_cmd_vel_peak", value=peak, unit="m/s or rad/s", low=0.0, high=c["max_cmd_vel_abs"],
              note=f"largest |component| of {c['cmd_vel_topic']} in the hold window ({count} messages) and of the last "
                   f"message before it, by {by}"),
     ]
     if record.get("t_cancel") is not None:
-        checks.append(dict(name="cancel_cmd_vel_nonzero_after_cancel", value=last_nonzero_after(
+        checks.append(dict(name=f"{p}_cmd_vel_nonzero_after_cancel", value=last_nonzero_after(
             messages, record["t_cancel"], c["max_cmd_vel_abs"]), unit="s of Gazebo time", low=0.0,
             high=c["max_time_to_stop_sim_s"], note=f"last nonzero {c['cmd_vel_topic']} message after the cancel"))
     return checks
@@ -248,22 +266,35 @@ def step(rig, log, pose=None, config=None):
     from geometry_msgs.msg import Twist
     from nav2_msgs.action import NavigateToPose
     c = config or load()
-    log.data.setdefault("baseline1", {})["cancel_check"] = {"enabled": True, "config": c}
+    key = c.get("record_key", "cancel_check")
+    log.data.setdefault("baseline1", {})[key] = {"enabled": True, "config": c}
     recorder = CmdVelRecorder(rig.sim_time)
     rig.node.create_subscription(Twist, c["cmd_vel_topic"], recorder.on_message_info, 50)
     wall = {}
     rig.wait_stopped(10.0)
     start = rig.truth()
-    here = pose() if pose is not None else None
-    gx, gy, gyaw = goal_pose(here or start, c["goal_distance_m"])
-    goal = NavigateToPose.Goal()
-    goal.pose.header.frame_id = "map"
-    goal.pose.pose.position.x, goal.pose.pose.position.y = float(gx), float(gy)
-    goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(gyaw / 2.0), math.cos(gyaw / 2.0)
-    goal.behavior_tree = tree_path(c.get("behavior_tree", ""))
-    log.event(f"cancel check: goal x {gx:.3f} y {gy:.3f} yaw {gyaw:.3f} (map) on {c['action']}, cancel after "
-              f"{c['cancel_at_m']} m")
-    handle = rig.send_goal(c["action"], "nav2_msgs.action", "NavigateToPose", goal)
+    if c.get("goal") == "follow_path":
+        # The goal of the forward retreat: a straight path in odom from the odometry pose, to controller_server.
+        from openamrobot_build1_scene import station_departure
+        poses = station_departure.forward_path(rig.odom(), c["goal_distance_m"], c["path_step_m"])
+        goal = station_departure.follow_path_goal(
+            poses, {"drive_frame": c["frame"], "controller_id": c["controller_id"],
+                    "goal_checker_id": c["goal_checker_id"]}, rig.node.get_clock().now().to_msg())
+        kind, sent = "FollowPath", f"{len(poses)} poses in {c['frame']}, {c['controller_id']}"
+        log.event(f"cancel check: straight path of {c['goal_distance_m']} m ({sent}) on {c['action']}, cancel after "
+                  f"{c['cancel_at_m']} m")
+    else:
+        here = pose() if pose is not None else None
+        gx, gy, gyaw = goal_pose(here or start, c["goal_distance_m"])
+        goal = NavigateToPose.Goal()
+        goal.pose.header.frame_id = "map"
+        goal.pose.pose.position.x, goal.pose.pose.position.y = float(gx), float(gy)
+        goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(gyaw / 2.0), math.cos(gyaw / 2.0)
+        goal.behavior_tree = tree_path(c.get("behavior_tree", ""))
+        kind, sent = "NavigateToPose", goal.behavior_tree
+        log.event(f"cancel check: goal x {gx:.3f} y {gy:.3f} yaw {gyaw:.3f} (map) on {c['action']}, cancel after "
+                  f"{c['cancel_at_m']} m")
+    handle = rig.send_goal(c["action"], "nav2_msgs.action", kind, goal)
     record = {"accepted": handle is not None}
     if handle is not None:
         def moved():
@@ -312,6 +343,7 @@ def step(rig, log, pose=None, config=None):
                      note=check["note"])
     summary = {k: v for k, v in record.items() if k not in ("hold_truth", "hold_odom", "cmd_vel", "cmd_vel_published")}
     summary["cmd_vel_messages"] = len(record.get("cmd_vel") or [])
-    summary["behavior_tree"] = goal.behavior_tree
-    log.data["baseline1"]["cancel_check"]["record"] = summary
+    summary["goal_kind"] = kind
+    summary["behavior_tree" if kind == "NavigateToPose" else "path"] = sent
+    log.data["baseline1"][key]["record"] = summary
     return record

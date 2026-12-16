@@ -16,10 +16,14 @@ departure  a declared, simulation-only station departure: one straight move back
            smoother, collision_monitor) a source below the smoother also bypasses the stop gate: on #90 this option
            needs a contract change request (a mux input and a departure-only smoother exception), so it is
            integration-branch only as written.
-forward    no reverse at all: turn in place by turn_rad with Nav2's spin behaviour (kept in #90's set), then a forward
-           NavigateToPose goal forward_m ahead. Allowed when the measured turn clearance (#93: 0.141 m, closed shelf,
-           base 0.088 m past the station, arms in park) is at least min_clearance_m and spin is registered. The turn
-           is next to the shelf, and the clearance is geometry only (no tracking error, no carry pose with an item).
+forward    no reverse at all: turn in place by turn_rad with Nav2's spin behaviour (kept in #90's set), then a
+           FollowPath goal to controller_server: a straight path forward_m long in the odom frame, from the odometry
+           pose after the turn (16 Dec 2026). The move is relative, so AMCL and the planner are not in it; the command
+           chain (twist_mux, Stop gate, smoother, collision monitor) is the same. Allowed when the measured turn
+           clearance (#93: 0.141 m, closed shelf, base 0.088 m past the station, arms in park) is at least
+           min_clearance_m, spin is registered, and the controller and goal checker of the goal are registered with no
+           reverse. The turn is next to the shelf, and the clearance is geometry only (no tracking error, no carry
+           pose with an item).
 
 The decision logic and the commands have no ROS import (test/test_station_departure.py); run() drives the stack.
 Simulation evidence only: never hardware, physical or safety evidence. No stop, E-stop or interlock logic here.
@@ -152,8 +156,23 @@ def allowed(name, config, params, trees):
             reasons.append(f"turn clearance {f['turn_clearance_measured_m']} m below {f['min_clearance_m']} m")
         if "spin" not in behaviours(params):
             reasons.append("spin is not registered in behavior_server")
+        reasons += forward_drive_problems(f, params, found)
         return not reasons, reasons
     raise ValueError(name)
+
+
+def forward_drive_problems(forward, params, found):
+    """Why the direct FollowPath goal of the forward option cannot be sent on this Nav2 configuration: its controller
+    or goal checker is not registered, or the controller is one of the reverse paths in `found` (D-19)."""
+    server = params.get("controller_server", {}).get("ros__parameters", {})
+    controller, checker = forward["controller_id"], forward["goal_checker_id"]
+    problems = []
+    if controller not in server.get("controller_plugins", []):
+        problems.append(f"controller {controller} is not registered in controller_server")
+    if checker not in server.get("goal_checker_plugins", []):
+        problems.append(f"goal checker {checker} is not registered in controller_server")
+    problems += [f"reverse path: {reason}" for reason in found if reason.startswith(f"{controller} ")]
+    return problems
 
 
 def departure_plan_problems(config):
@@ -237,12 +256,51 @@ def _sampled_wait(rig, condition, sim_s, what, samples):
 
 
 def forward_goal(pose, forward_m):
-    """(x, y, yaw) of the forward retreat goal: `forward_m` straight ahead of `pose`, same heading. `pose` must be in
-    the frame the goal is sent in (map): a goal built from ground truth and sent in map is off by the localization
-    error, which a forward-only base cannot take back (diagnostic run 44800204846: 0.05 m, FollowPath "Failed to make
-    progress", ABORTED)."""
+    """(x, y, yaw) `forward_m` straight ahead of `pose`, same heading (the straight drive of scenarios._drive_goal).
+    `pose` must be in the frame the goal is sent in: a goal built from ground truth and sent in map is off by the
+    localization error, which a forward-only base cannot take back (diagnostic run 44800204846: 0.05 m, FollowPath
+    "Failed to make progress", ABORTED)."""
     x, y, yaw = pose
     return x + forward_m * math.cos(yaw), y + forward_m * math.sin(yaw), yaw
+
+
+def forward_path(pose, forward_m, step_m):
+    """[(x, y, yaw)] of the forward retreat path: `pose`, then a pose every `step_m` at most on its heading, the last
+    one `forward_m` ahead. `pose` is in the frame the path is sent in (odom).
+
+    Why not a NavigateToPose goal in map (batch 2 of rc.2 R1, runs 49585298668 and 49585358326): the goal came from a
+    sampled AMCL pose (0.278 to 0.310 m ahead of the live estimate), AMCL moved the estimate by -0.034 to +0.040 m
+    during the drive, and the planner put the path on the 0.05 m grid, a sideways step from the goal. True travel was
+    0.251 to 0.343 m for 0.30 m asked; one leg ended ABORTED after 35 s of turning in place.
+
+    Why the intermediate poses: with the two end poses only, StationRetreat drove about 0.2 m and then turned in place
+    until "Failed to make progress" (4 of 4, platform 19c62eb); with a pose every 0.05 m it drove straight, 0.285 to
+    0.290 m (5 of 5)."""
+    x, y, yaw = pose
+    count = max(1, math.ceil(forward_m / step_m - 1e-9))
+    return [(x + forward_m * i / count * math.cos(yaw), y + forward_m * i / count * math.sin(yaw), yaw)
+            for i in range(count + 1)]
+
+
+def follow_path_goal(poses, forward, stamp=None):
+    """The FollowPath goal of the forward stage: `poses` [(x, y, yaw)] in forward["drive_frame"], with the controller
+    and the goal checker of the config."""
+    from geometry_msgs.msg import PoseStamped
+    from nav2_msgs.action import FollowPath
+    goal = FollowPath.Goal()
+    goal.path.header.frame_id = forward["drive_frame"]
+    if stamp is not None:
+        goal.path.header.stamp = stamp
+    for x, y, yaw in poses:
+        p = PoseStamped()
+        p.header.frame_id = forward["drive_frame"]
+        if stamp is not None:
+            p.header.stamp = stamp
+        p.pose.position.x, p.pose.position.y = float(x), float(y)
+        p.pose.orientation.z, p.pose.orientation.w = math.sin(yaw / 2.0), math.cos(yaw / 2.0)
+        goal.path.poses.append(p)
+    goal.controller_id, goal.goal_checker_id = forward["controller_id"], forward["goal_checker_id"]
+    return goal
 
 
 # ------------------------------------------------------------------ observed only (#117 conditions 2 and 3)
@@ -276,10 +334,11 @@ def cell_offset(x, y, resolution, origin):
 
 
 def forward_heading(samples, translation_m=IN_PLACE_TRANSLATION_M, rotated_deg=ROTATED_IN_PLACE_DEG):
-    """samples [(t, x, y, yaw)] of the forward stage -> {"net_deg": heading change first to last sample, "tail_deg":
-    signed heading change after the last sample more than `translation_m` from the end position (the in-place part at
-    the end), "tail_abs_deg": the sum of |heading steps| over that part, "rotated_in_place": tail_abs_deg above
-    `rotated_deg`}. None without samples."""
+    """samples [(t, x, y, yaw)] of the forward stage -> {"net_deg": heading change first to last sample,
+    "total_abs_deg": the sum of |heading steps| over the whole stage (a turn out and back shows here and not in
+    net_deg), "tail_deg": signed heading change after the last sample more than `translation_m` from the end position
+    (the in-place part at the end), "tail_abs_deg": the sum of |heading steps| over that part, "rotated_in_place":
+    tail_abs_deg above `rotated_deg`}. None without samples."""
     if not samples:
         return None
     end = samples[-1]
@@ -289,7 +348,8 @@ def forward_heading(samples, translation_m=IN_PLACE_TRANSLATION_M, rotated_deg=R
             last = i
     tail = samples[last:]
     tail_abs = sum(abs(_wrap(b[3] - a[3])) for a, b in zip(tail, tail[1:]))
-    return {"net_deg": math.degrees(_wrap(end[3] - samples[0][3])),
+    total_abs = sum(abs(_wrap(b[3] - a[3])) for a, b in zip(samples, samples[1:]))
+    return {"net_deg": math.degrees(_wrap(end[3] - samples[0][3])), "total_abs_deg": math.degrees(total_abs),
             "tail_deg": math.degrees(sum(_wrap(b[3] - a[3]) for a, b in zip(tail, tail[1:]))),
             "tail_abs_deg": math.degrees(tail_abs), "rotated_in_place": math.degrees(tail_abs) > rotated_deg}
 
@@ -329,7 +389,7 @@ def costmap_grid(params, scene):
 
 def run(rig, log, name, config=None, pose=None):
     """Leave the station with option `name` ('departure' or 'forward'; 'backup' stays in baseline1.retreat).
-    `pose()` gives the map pose of the base (baseline1.map_pose) for the forward goal; ground truth without it."""
+    `pose` is not used: the forward path is built from odometry, in the odom frame."""
     import time
     if name in RELEASE_DISABLED:
         log.require(False, f"retreat option {name!r}: {RELEASE_DISABLED[name]}")
@@ -380,7 +440,7 @@ def run(rig, log, name, config=None, pose=None):
         log.quantity("retreat_peak_reverse_speed", reverse_speed(samples), "m/s", low=0.0,
                      high=d["max_speed_m_s"] + 0.02, note="ground truth along the heading")
         return
-    from nav2_msgs.action import NavigateToPose, Spin
+    from nav2_msgs.action import Spin
     from openamrobot_build1_scene import scenarios
     f = c["forward"]
     goal = Spin.Goal()
@@ -399,21 +459,13 @@ def run(rig, log, name, config=None, pose=None):
     log.quantity("retreat_turn_position_drift", math.hypot(turned[0] - start[0], turned[1] - start[1]), "m",
                  low=0.0, high=0.05, note="turn in place about base_footprint (#93's axis). Guard value, estimated")
     rig.wait_stopped(10.0)
-    here = pose() if pose is not None else None
-    log.data["baseline1"]["retreat_option"]["goal_from"] = "map pose" if here is not None else "ground truth"
-    gx, gy, gyaw = forward_goal(here or turned, f["forward_m"])
-    _observed_only(log, "goal", _observe_goal, log, params, gx, gy, "map" if here is not None else "ground truth")
-    nav = NavigateToPose.Goal()
-    nav.pose.header.frame_id = "map"
-    nav.pose.pose.position.x, nav.pose.pose.position.y = float(gx), float(gy)
-    nav.pose.pose.orientation.z, nav.pose.pose.orientation.w = math.sin(gyaw / 2.0), math.cos(gyaw / 2.0)
-    # A station-checker tree (#164's checker, 0.025 m) ends the goal at the point; the default checker's 0.35 m would
-    # count a 0.30 m goal as reached before the base moves. drive_tree names the tree (PROPOSED #117:
-    # navigate_to_station_retreat.xml, the StationRetreat controller of openamr-platform-sw).
-    from ament_index_python.packages import get_package_share_directory
-    nav.behavior_tree = os.path.join(get_package_share_directory("openamrobot_nav2"), "behavior_trees", f["drive_tree"])
-    handle = rig.send_goal(f["drive_action"], "nav2_msgs.action", "NavigateToPose", nav)
-    if not log.require(handle is not None, "Nav2 navigate_to_pose did not accept the retreat goal"):
+    # A relative move, sent as one: a straight path in odom from the odometry pose, straight to controller_server.
+    poses = forward_path(rig.odom(), f["forward_m"], f["path_step_m"])
+    log.data["baseline1"]["retreat_option"].update(goal_from="odometry", frame=f["drive_frame"], poses=len(poses))
+    _observed_only(log, "goal", _observe_goal, log, poses, f["drive_frame"])
+    handle = rig.send_goal(f["drive_action"], "nav2_msgs.action", "FollowPath",
+                           follow_path_goal(poses, f, rig.node.get_clock().now().to_msg()))
+    if not log.require(handle is not None, "Nav2 follow_path did not accept the retreat goal"):
         return
     future = handle.get_result_async()
     _sampled_wait(rig, future.done, 120.0, "retreat forward", samples)
@@ -448,14 +500,12 @@ def _scene():
     return scene_model.load(os.path.join(share, "config", "scene.yaml"))
 
 
-def _observe_goal(log, params, gx, gy, frame):
-    """OBSERVED only (#117 condition 2): the forward goal and its offset inside the global costmap cell."""
-    resolution, origin, source = costmap_grid(params, _scene())
-    dx, dy = cell_offset(gx, gy, resolution, origin)
-    log.observed("retreat_forward_goal_x", gx, "m", note=f"forward goal, {frame} frame")
-    log.observed("retreat_forward_goal_y", gy, "m", note=f"forward goal, {frame} frame")
-    log.observed("retreat_forward_goal_cell_offset_x", dx, "m", note=f"(x - origin x) mod resolution; {source}")
-    log.observed("retreat_forward_goal_cell_offset_y", dy, "m", note=f"(y - origin y) mod resolution; {source}")
+def _observe_goal(log, poses, frame):
+    """OBSERVED only: the end of the forward path and the number of poses on it."""
+    gx, gy, _yaw = poses[-1]
+    log.observed("retreat_forward_goal_x", gx, "m", note=f"end of the forward path, {frame} frame")
+    log.observed("retreat_forward_goal_y", gy, "m", note=f"end of the forward path, {frame} frame")
+    log.observed("retreat_forward_path_poses", len(poses), "", note=f"straight path, {frame} frame")
 
 
 def _observe_end(log, forward_samples, end):
@@ -464,6 +514,8 @@ def _observe_end(log, forward_samples, end):
     heading = forward_heading(forward_samples)
     if heading is not None:
         log.observed("retreat_forward_heading_change", heading["net_deg"], "deg", note="ground truth, forward stage")
+        log.observed("retreat_forward_cumulative_rotation", heading["total_abs_deg"], "deg",
+                     note="sum of |heading steps| over the forward stage, ground truth")
         log.observed("retreat_forward_end_in_place_heading_change", heading["tail_deg"], "deg",
                      note=f"after the last sample more than {IN_PLACE_TRANSLATION_M} m from the end position; "
                           f"sum of |steps| {round(heading['tail_abs_deg'], 3)} deg")

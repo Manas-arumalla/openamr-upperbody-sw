@@ -111,10 +111,18 @@ def _fake_modules(monkeypatch):
     def nav_goal():
         pose = Msg(position=Msg(x=0.0, y=0.0), orientation=Msg(z=0.0, w=1.0))
         return Msg(pose=Msg(header=Msg(frame_id=""), pose=pose), behavior_tree=None)
+    def pose_stamped():
+        return Msg(header=Msg(frame_id="", stamp=None),
+                   pose=Msg(position=Msg(x=0.0, y=0.0), orientation=Msg(z=0.0, w=1.0)))
+
+    def path_goal():
+        return Msg(path=Msg(header=Msg(frame_id="", stamp=None), poses=[]), controller_id="", goal_checker_id="")
     geometry = types.ModuleType("geometry_msgs.msg")
     geometry.Twist = twist
+    geometry.PoseStamped = pose_stamped
     nav2 = types.ModuleType("nav2_msgs.action")
     nav2.NavigateToPose = Msg(Goal=nav_goal)
+    nav2.FollowPath = Msg(Goal=path_goal)
     for name, module in (("geometry_msgs", types.ModuleType("geometry_msgs")), ("geometry_msgs.msg", geometry),
                          ("nav2_msgs", types.ModuleType("nav2_msgs")), ("nav2_msgs.action", nav2)):
         monkeypatch.setitem(sys.modules, name, module)
@@ -156,7 +164,9 @@ class FakeStack:
         self.t, self.x, self.v = 0.0, 0.0, 0.0
         self.goal_x, self.status, self.cancelled = None, None, False
         self.subscribers = []
-        self.node = Msg(create_subscription=self._subscribe, destroy_subscription=lambda s: None)
+        self.node = Msg(create_subscription=self._subscribe, destroy_subscription=lambda s: None,
+                        get_clock=lambda: Msg(now=lambda: Msg(to_msg=lambda: "stamp")))
+        self.sent = []
 
     def _subscribe(self, _kind, _topic, callback, _qos):
         self.subscribers.append(callback)
@@ -211,8 +221,9 @@ class FakeStack:
             return False
         return since[0] - start if self.wait(held, sim_s) else None
 
-    def send_goal(self, _name, _module, _kind, goal):
-        self.goal_x = goal.pose.pose.position.x
+    def send_goal(self, name, _module, kind, goal):
+        self.sent.append((name, kind, goal))
+        self.goal_x = (goal.path.poses[-1].pose.position.x if kind == "FollowPath" else goal.pose.pose.position.x)
         stack = self
 
         class Handle:
@@ -265,6 +276,78 @@ def test_a_stack_that_ignores_the_cancel_fails_the_stop_checks(monkeypatch):
 
 
 # ------------------------------------------------------------------ 3. the strict gate
+# ------------------------------------------------------------------ the same check on a direct FollowPath goal
+DIRECT = cancel.direct(CONFIG)
+
+
+def run_direct(monkeypatch, behaviour):
+    stack = FakeStack(_fake_modules(monkeypatch), behaviour)
+    log = FakeLog()
+    record = cancel.step(stack, log, config=DIRECT)
+    return stack, log, record
+
+
+def test_the_direct_check_keeps_every_limit_of_the_navigate_to_pose_check():
+    """Alex, 15 Dec 2026: the same limits on a direct FollowPath goal; the existing check stays as it is."""
+    section = {k: v for k, v in CONFIG["direct_follow_path"].items() if not k.startswith("_")}
+    assert set(section) == {"check_prefix", "record_key", "action", "frame", "path_step_m", "controller_id",
+                            "goal_checker_id"}
+    for key, value in CONFIG.items():
+        if key not in ("direct_follow_path", "behavior_tree", "action"):
+            assert DIRECT[key] == value, key
+    assert (DIRECT["max_time_to_stop_sim_s"], DIRECT["max_distance_after_cancel_m"], DIRECT["hold_window_sim_s"],
+            DIRECT["max_hold_displacement_m"], DIRECT["expected_status"]) == (4.0, 0.1, 3.0, 0.01, 5)
+    assert (DIRECT["action"], DIRECT["frame"]) == ("/follow_path", "odom")
+    assert (DIRECT["controller_id"], DIRECT["goal_checker_id"]) == ("StationRetreat", "station_goal_checker")
+    # The station goal checker cannot accept the path before the cancel, as for the NavigateToPose goal.
+    assert not cancel.goal_reached_before_cancel(DIRECT)
+    assert cancel.direct({k: v for k, v in CONFIG.items() if k != "direct_follow_path"}) is None
+
+
+def test_the_direct_check_sends_the_goal_of_the_forward_retreat(monkeypatch):
+    from openamrobot_build1_scene import station_departure
+    stack, log, _record = run_direct(monkeypatch, "canceled")
+    (name, kind, goal), = stack.sent
+    forward = station_departure.load()["forward"]
+    assert (name, kind) == (forward["drive_action"], "FollowPath")
+    assert goal.path.header.frame_id == forward["drive_frame"] == "odom"
+    assert (goal.controller_id, goal.goal_checker_id) == (forward["controller_id"], forward["goal_checker_id"])
+    xs = [p.pose.position.x for p in goal.path.poses]
+    assert xs[-1] - xs[0] == pytest.approx(CONFIG["goal_distance_m"])
+    assert max(b - a for a, b in zip(xs, xs[1:])) <= forward["path_step_m"] + 1e-9 == DIRECT["path_step_m"] + 1e-9
+    assert log.data["baseline1"]["cancel_check_follow_path"]["record"]["goal_kind"] == "FollowPath"
+
+
+def test_a_cancelled_direct_goal_passes_and_its_checks_are_read_by_the_gate(monkeypatch):
+    stack, log, _record = run_direct(monkeypatch, "canceled")
+    assert failed(log.checks.values()) == []
+    assert all(name.startswith("cancel_follow_path_") for name in log.checks)
+    assert log.checks["cancel_follow_path_goal_status"]["value"] == cancel.CANCELED
+    assert stack.x < CONFIG["goal_distance_m"] - 0.2
+    import re
+    pattern = gates.load()["stop_cancel"]["cancellation"]["check_pattern"]
+    assert all(re.match(pattern, name) for name in log.checks)
+    # One name per check of the NavigateToPose step, with the other prefix.
+    _stack, plain, _record = run_step(monkeypatch, "canceled")
+    assert sorted(n.replace("cancel_follow_path_", "cancel_") for n in log.checks) == sorted(plain.checks)
+
+
+@pytest.mark.parametrize("behaviour, failing", [("aborted", ["cancel_follow_path_goal_status"]),
+                                                ("ignored", None)])
+def test_a_direct_goal_that_is_not_cancelled_fails(monkeypatch, behaviour, failing):
+    _stack, log, _record = run_direct(monkeypatch, behaviour)
+    names = failed(log.checks.values())
+    assert names == failing if failing else "cancel_follow_path_goal_status" in names
+
+
+def test_the_mission_runs_the_direct_check_after_the_unchanged_one():
+    source = ast.unparse(_functions()["end_of_mission_cancel"])
+    first = source.index("baseline1_cancel.step(rig, log, pose=lambda: map_pose(rig), config=options)")
+    second = source.index("baseline1_cancel.step(rig, log, config=direct)")
+    assert first < source.index("baseline1_cancel.direct(options)") < second
+    assert len(_step_calls(_functions()["end_of_mission_cancel"])) == 2
+
+
 def _mission_with(checks):
     quantities = [{"name": c["name"], "value": c["value"], "ok": ok(c)} for c in checks]
     record = {"phase": "nav_to_station", "quantities": quantities}

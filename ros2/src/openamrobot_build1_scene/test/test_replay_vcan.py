@@ -27,7 +27,7 @@ REPLAY = [sys.executable, package_path("scripts", "can_replay.py")]
 def buses():
     reason = blocked_reason()
     if reason:
-        pytest.skip(reason)
+        pytest.skip(reason)  # tracking: openAMRobot/openamr-upperbody-sw#16
 
 
 def environment():

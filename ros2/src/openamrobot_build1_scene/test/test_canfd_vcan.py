@@ -14,7 +14,7 @@ from vcan_support import blocked_reason
 def buses():
     reason = blocked_reason()
     if reason:
-        pytest.skip(reason)
+        pytest.skip(reason)  # tracking: openAMRobot/openamr-upperbody-sw#16
 
 
 def test_arm_buses_have_mtu_72_and_base_buses_mtu_16():

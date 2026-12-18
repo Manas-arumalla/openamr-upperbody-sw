@@ -55,7 +55,7 @@ def description(**arguments):
 def run(test_case, name, log_name=None):
     """Run scenario `name` of scenarios.SCENARIOS inside a unittest.TestCase."""
     if STATE["blocked"]:
-        test_case.skipTest(STATE["blocked"])
+        test_case.skipTest(STATE["blocked"])  # tracking: openAMRobot/openamr-upperbody-sw#16
     from openamrobot_build1_scene import rig, scenarios
     function, needs_devices, ready = scenarios.SCENARIOS[name]
     os.environ.setdefault("BUILD1_LOG_DIR", os.path.join(os.getcwd(), "build1_logs"))
@@ -63,9 +63,9 @@ def run(test_case, name, log_name=None):
                                     uses_base=name in scenarios.BASE_SCENARIOS, **ready)
     print(f"BUILD1 {log_name or name}: {result}. Log: {path}")
     if result == "BLOCKED":
-        test_case.skipTest(f"BLOCKED: {reason}")
+        test_case.skipTest(f"BLOCKED: {reason}")  # tracking: openAMRobot/openamr-upperbody-sw#16
     if result == "XFAIL":
         # An approved, tracked expected failure (scenarios.PARK_XFAIL): counted as XFAIL by count_build1_tests.py,
         # never as passed.
-        test_case.skipTest(reason)
+        test_case.skipTest(reason)  # tracking: openAMRobot/openamr-upperbody-sw#126 (the approved park expected failure, scenarios.PARK_XFAIL_ISSUE)
     test_case.assertEqual(result, "PASS", reason)

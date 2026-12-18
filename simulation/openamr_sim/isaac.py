@@ -190,7 +190,19 @@ def check_usd(usd_path, urdf_text, job):
             api = UsdPhysics.RevoluteJoint(prim) if j.type == "revolute" else UsdPhysics.PrismaticJoint(prim)
             scale = 180.0 / math.pi if j.type == "revolute" else 1.0
             lo, hi = api.GetLowerLimitAttr().Get(), api.GetUpperLimitAttr().Get()
-            r.near("usd.joint_limit", j.name, [j.lower * scale, j.upper * scale], [lo, hi], 1e-4 * scale)
+            ref = [j.lower * scale, j.upper * scale]
+            if j.name in job["mimic"]:
+                # Declared difference (rc.2, decided on #183): Isaac Sim 5.1's importer widens a mimic follower's limits
+                # (9 degrees at each end on the OpenArm finger_joint2). The leader's limits stay exact and bound the
+                # follower through the mimic, so the follower's range must contain the URDF range; the widening is printed.
+                widening = max(ref[0] - lo, hi - ref[1]) if lo is not None and hi is not None else float("nan")
+                contains = lo is not None and hi is not None and lo <= ref[0] + 1e-4 * scale and hi >= ref[1] - 1e-4 * scale
+                r.declare("usd.joint_limit_mimic_follower", j.name, contains, ref, [lo, hi],
+                          widening if widening > 1e-4 * scale else 0.0,
+                          f"mimic follower of {job['mimic'][j.name]['joint']}: USD range contains the URDF range; "
+                          "declared difference for rc.2 (#183)")
+            else:
+                r.near("usd.joint_limit", j.name, ref, [lo, hi], 1e-4 * scale)
         if j.name in job["drives"]:
             spec = job["drives"][j.name]
             drive = UsdPhysics.DriveAPI(prim, spec["type"])

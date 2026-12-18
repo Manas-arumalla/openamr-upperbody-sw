@@ -20,6 +20,12 @@ All notable changes to this repository. Evidence for the description is static a
   `body0`/`body1`, or the check still fails, and `usd.joint_bodies` now compares full prim paths against the prims the
   link checks used. Tests: an untargeted duplicate passes; a joint targeting the empty duplicate fails on its mass;
   both targeted fails `usd.link`.
+- Declared difference for rc.2: a mimic follower's joint limits in the USD may be wider than the URDF's (Isaac Sim 5.1 widens
+  the OpenArm `finger_joint2` by 9 degrees at each end, #180). `check_usd` checks the followers as
+  `usd.joint_limit_mimic_follower`: the USD range must contain the URDF range, and the widening is listed under `declared` in
+  the report and printed by `check_usd.py` and `parity_report.py`. Leaders and all other joints keep the exact `usd.joint_limit`.
+  Tests: a 9-degree widening passes and is declared; a follower narrower at either end, a widened leader and a widened
+  ordinary joint fail. Writing the limits back is left for after rc.2, with an Isaac run at the limit as its evidence.
 - `check_usd.py` also requires the expansion stamp in the USD's root layer (`usd.expansion_stamp`), so the importer's raw
   output, or a USD of another expansion, cannot pass.
 - `docs/simulators.md` and the script's usage: the output folder must be writable for the image's user (uid 1234), and

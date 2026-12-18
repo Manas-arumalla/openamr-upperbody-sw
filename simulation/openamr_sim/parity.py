@@ -46,6 +46,7 @@ class Report:
     checks: int = 0
     failures: list = dataclasses.field(default_factory=list)
     by_parameter: dict = dataclasses.field(default_factory=dict)
+    declared: list = dataclasses.field(default_factory=list)
 
     def check(self, parameter, where, ok, reference=None, backend=None, error=None):
         self.checks += 1
@@ -63,8 +64,19 @@ class Report:
         ok = ref.shape == got.shape and err <= abs_tol + rel_tol * float(np.max(np.abs(ref)) if ref.size else 0.0)
         self.check(parameter, where, ok, ref.tolist(), got.tolist(), err)
 
+    def declare(self, parameter, where, ok, reference, backend, error, note):
+        """A check whose passing state may still differ from the reference by a stated rule. A pass with a nonzero error is
+        recorded in `declared`, with the note naming the rule and its decision, so that it is printed and never hidden."""
+        self.check(parameter, where, ok, reference, backend, error)
+        if ok and error:
+            self.declared.append({"parameter": parameter, "where": where, "reference": reference, "backend": backend,
+                                  "error": error, "note": note})
+
     def summary(self):
-        return {"checks": self.checks, "failures": len(self.failures), "by_parameter": self.by_parameter}
+        out = {"checks": self.checks, "failures": len(self.failures), "by_parameter": self.by_parameter}
+        if self.declared:
+            out["declared"] = self.declared
+        return out
 
 
 def named_configurations(urdf):

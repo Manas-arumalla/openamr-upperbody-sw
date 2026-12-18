@@ -40,8 +40,11 @@ def main():
     report = isaac.check_usd(usd, expansion.text, job)
     summary = report.summary()
     if opts.json:
-        pathlib.Path(opts.json).write_text(json.dumps({"summary": summary, "failures": report.failures}, indent=1, default=str) + "\n")
+        pathlib.Path(opts.json).write_text(json.dumps({"summary": summary, "failures": report.failures, "declared": report.declared}, indent=1, default=str) + "\n")
     print(json.dumps({"checks": summary["checks"], "failures": summary["failures"]}))
+    for d in report.declared:
+        print(f"DECLARED {d['parameter']} {d['where']}: reference {d['reference']} usd {d['backend']} "
+              f"(widened by {d['error']:.4g}); {d['note']}")
     for f in report.failures[:50]:
         print(f"FAIL {f['parameter']} {f['where']}: reference {f['reference']} usd {f['backend']}", file=sys.stderr)
     return 0 if not report.failures else 1

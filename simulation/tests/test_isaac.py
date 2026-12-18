@@ -3,6 +3,7 @@
 
 The USD of the combined model needs Isaac Sim on a GPU. Without it the check is BLOCKED (exit 3), which is not a pass.
 """
+import importlib.util
 import json
 import math
 import pathlib
@@ -83,10 +84,13 @@ MINI_JOB = {"drives": {"j1": {"type": "angular", "stiffness": 70 * math.pi / 180
             "expansion_sha256": "0" * 64}
 
 
-def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, stamp="job", scene=True, duplicate=None):
+def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, stamp="job", scene=True, duplicate=None,
+                   limit_delta_deg=None):
     """duplicate: None; "untargeted" adds a second prim named base, as the importer's payload does for the root link,
     that no joint targets; "targeted" makes j1 target it instead of the real one; "both" adds a joint that targets it
-    while j1 still targets the real one."""
+    while j1 still targets the real one.
+    limit_delta_deg: {joint: (lower, upper)} added to that joint's limits in degrees, as Isaac Sim 5.1 widens a mimic
+    follower's limits (-9, +9 on the OpenArm finger_joint2)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
     stage = Usd.Stage.CreateNew(str(path))
     root = UsdGeom.Xform.Define(stage, "/mini")
@@ -113,8 +117,9 @@ def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, s
         j = UsdPhysics.RevoluteJoint.Define(stage, f"/mini/joints/{name}")
         j.CreateBody0Rel().SetTargets([f"/mini/{parent}"])
         j.CreateBody1Rel().SetTargets([f"/mini/{child}"])
-        j.CreateLowerLimitAttr(math.degrees(lo))
-        j.CreateUpperLimitAttr(math.degrees(hi))
+        dlo, dhi = (limit_delta_deg or {}).get(name, (0.0, 0.0))
+        j.CreateLowerLimitAttr(math.degrees(lo) + dlo)
+        j.CreateUpperLimitAttr(math.degrees(hi) + dhi)
         j.GetPrim().CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float).Set(MINI_JOB["armature"][name])
         if name in MINI_JOB["drives"]:
             spec = MINI_JOB["drives"][name]
@@ -173,6 +178,42 @@ def test_a_duplicate_link_prim_is_not_hidden(tmp_path, duplicate, parameters):
     rep = isaac.check_usd(write_mini_usd(tmp_path / "dup.usda", duplicate=duplicate), MINI, MINI_JOB)
     failed = {f["parameter"] for f in rep.failures}
     assert parameters <= failed, rep.failures
+
+
+def test_a_widened_mimic_follower_is_a_declared_difference(tmp_path):
+    ok = isaac.check_usd(write_mini_usd(tmp_path / "ok.usda"), MINI, MINI_JOB)
+    assert not ok.declared
+    rep = isaac.check_usd(write_mini_usd(tmp_path / "wide.usda", limit_delta_deg={"f2": (-9.0, 9.0)}), MINI, MINI_JOB)
+    assert not rep.failures, rep.failures
+    assert rep.checks == ok.checks
+    [d] = rep.declared
+    assert d["parameter"] == "usd.joint_limit_mimic_follower" and d["where"] == "f2"
+    assert d["error"] == pytest.approx(9.0, abs=1e-4)
+    assert rep.summary()["declared"] == rep.declared
+    assert "declared" not in ok.summary()
+
+
+def test_the_parity_report_prints_a_declared_difference(tmp_path):
+    spec = importlib.util.spec_from_file_location("parity_report", TOOLS / "parity_report.py")
+    parity_report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(parity_report)
+    wide = isaac.check_usd(write_mini_usd(tmp_path / "wide.usda", limit_delta_deg={"f2": (-9.0, 9.0)}), MINI, MINI_JOB)
+    text = parity_report.render({"mini": {"isaac": wide.summary()}})
+    assert "Declared differences" in text and "usd.joint_limit_mimic_follower f2" in text and "difference 9" in text
+    ok = isaac.check_usd(write_mini_usd(tmp_path / "ok.usda"), MINI, MINI_JOB)
+    assert "Declared differences" not in parity_report.render({"mini": {"isaac": ok.summary()}})
+
+
+@pytest.mark.parametrize("delta,parameter", [
+    ({"f2": (1.0, 9.0)}, "usd.joint_limit_mimic_follower"),   # follower narrower at the lower end
+    ({"f2": (-9.0, -1.0)}, "usd.joint_limit_mimic_follower"),  # follower narrower at the upper end
+    ({"f1": (-9.0, 9.0)}, "usd.joint_limit"),                  # a leader stays exact
+    ({"j1": (-9.0, 9.0)}, "usd.joint_limit"),                  # so does a joint outside any mimic
+])
+def test_mimic_limits_that_are_not_declared_still_fail(tmp_path, delta, parameter):
+    rep = isaac.check_usd(write_mini_usd(tmp_path / "bad.usda", limit_delta_deg=delta), MINI, MINI_JOB)
+    assert any(f["parameter"] == parameter for f in rep.failures), rep.failures
+    assert not rep.declared
 
 
 def test_the_importers_raw_output_fails_the_check(tmp_path):

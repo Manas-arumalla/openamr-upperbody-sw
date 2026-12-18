@@ -127,6 +127,12 @@ def render(data, policies=None, cameras=None):
         for b in BACKENDS:
             total.append("BLOCKED" if b not in per else f"{per[b]['checks']} checks, {per[b]['failures']} failures")
         lines += ["| **total** | " + " | ".join(total) + " |", ""]
+        declared = [(b, d) for b in BACKENDS if b in per for d in per[b].get("declared", [])]
+        if declared:
+            lines += ["Declared differences (passed by a stated rule, not hidden):", ""]
+            lines += [f"- {b.capitalize()}, {d['parameter']} {d['where']}: reference {d['reference']}, backend {d['backend']}, "
+                      f"difference {d['error']:.4g}; {d['note']}" for b, d in declared]
+            lines += [""]
     lines += render_policies(policies or {})
     lines += render_cameras(cameras or {})
     lines += ["BLOCKED is not a pass. A pass says the backend was given the numbers the expansion states, not how its physics uses them.",

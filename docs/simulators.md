@@ -160,7 +160,11 @@ The single-writer map records that `openarm_*_finger_joint2` has no physics cons
   can fail).
 - Isaac Sim: the importer's mimic joint. The job asserts `parse_mimic` and the leader, multiplier and offset. `check_usd.py` asserts
   `PhysxMimicJointAPI`, its reference joint and gearing on the USD; its self-test fails a USD without the API. The import itself is
-  BLOCKED here.
+  BLOCKED here. **Declared difference (rc.2):** Isaac Sim 5.1's importer widens each follower's limits, by 9 degrees at each end on
+  the OpenArm `finger_joint2` (#180). The leaders' limits stay exact and bound the followers through the mimic, so a follower passes
+  `usd.joint_limit_mimic_follower` when its USD range contains the URDF range, and the widening is printed by `check_usd.py` and
+  `parity_report.py`. A follower narrower than the URDF range, or a leader that differs, fails. Writing the URDF limits back on the
+  followers needs an Isaac run at the limit first; it is left for after rc.2.
 
 ## Parity tests
 
@@ -381,6 +385,8 @@ stops if the installed importer lacks one of `merge_fixed_joints`, `fix_base`, `
 physics scene with 1500 steps per second and the job's gravity (Isaac Sim 5.1's importer writes none on the robot asset, #180;
 more than one is an error), and records the expansion hash in the USD layer, which `check_usd.py` requires. `check_usd.py` re-expands from the pins, checks the job
 belongs to that expansion, and compares links, frames, masses, CoM, inertias, joints, limits, drives, armature, mimic and the scene.
+When several prims carry a link's name (the importer's payload repeats the root link one level down), the link is the one prim that
+joints target; joint bodies are compared by full prim path.
 For CI, set the repository variable `ISAAC_GPU_RUNNER` to a GPU runner label; the `isaac` job then runs there.
 
 ## Prior work

@@ -14,6 +14,12 @@ All notable changes to this repository. Evidence for the description is static a
 - `isaac_generate_usd.py` exits 1 for any result other than "written". `SimulationApp.close()` had ended the process with
   0 on every failure (#181); a failure now leaves before it. Test: an Isaac stand-in whose `close()` exits 0; the script at
   `a2426e0` exits 0 with it on a failed import, this one exits 1.
+- `check_usd` identifies a link prim by the joints that target it when several prims carry the link's name. Isaac Sim
+  5.1's payload repeats the root link one level down (`/openamrobot/base_footprint/base_footprint`), which failed
+  `usd.link` although nothing in the model differs (#180). Exactly one of the same-named prims must be a joint's
+  `body0`/`body1`, or the check still fails, and `usd.joint_bodies` now compares full prim paths against the prims the
+  link checks used. Tests: an untargeted duplicate passes; a joint targeting the empty duplicate fails on its mass;
+  both targeted fails `usd.link`.
 - `check_usd.py` also requires the expansion stamp in the USD's root layer (`usd.expansion_stamp`), so the importer's raw
   output, or a USD of another expansion, cannot pass.
 - `docs/simulators.md` and the script's usage: the output folder must be writable for the image's user (uid 1234), and

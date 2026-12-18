@@ -101,6 +101,29 @@ def _find(stage, name, predicate):
     return hits[0] if len(hits) == 1 else (None if not hits else hits)
 
 
+def _joint_body_paths(stage):
+    """Paths of every prim a joint's body0 or body1 targets."""
+    from pxr import UsdPhysics
+    paths = set()
+    for p in stage.Traverse():
+        if p.IsA(UsdPhysics.Joint):
+            jo = UsdPhysics.Joint(p)
+            paths.update(jo.GetBody0Rel().GetTargets())
+            paths.update(jo.GetBody1Rel().GetTargets())
+    return paths
+
+
+def _find_link(stage, name, predicate, targeted):
+    """A link's prim. When several prims carry the link's name (the importer's payload repeats the root link one level
+    down), the link is the one that joints target, and that must be exactly one prim; otherwise all hits are returned
+    and the check fails."""
+    hits = _find(stage, name, predicate)
+    if isinstance(hits, list):
+        chosen = [p for p in hits if p.GetPath() in targeted]
+        return chosen[0] if len(chosen) == 1 else hits
+    return hits
+
+
 def check_usd(usd_path, urdf_text, job):
     """Structural parity of the imported USD with the expansion. Returns a Report."""
     from pxr import Usd, UsdGeom, UsdPhysics
@@ -113,13 +136,16 @@ def check_usd(usd_path, urdf_text, job):
     is_joint = lambda p: p.IsA(UsdPhysics.Joint)
     xcache = UsdGeom.XformCache(Usd.TimeCode.Default())
     poses = u.fk({})
-    root = _find(stage, u.root_link, is_body)
+    targeted = _joint_body_paths(stage)
+    root = _find_link(stage, u.root_link, is_body, targeted)
     root_world = np.array(xcache.GetLocalToWorldTransform(root)).T if root is not None and not isinstance(root, list) else np.eye(4)
+    link_paths = {}
     for name, link in u.links.items():
-        prim = _find(stage, name, is_body)
+        prim = _find_link(stage, name, is_body, targeted)
         r.check("usd.link", name, prim is not None and not isinstance(prim, list), name, None if prim is None else str(prim))
         if prim is None or isinstance(prim, list):
             continue
+        link_paths[name] = prim.GetPath()
         # Gf matrices are row-major with row vectors; the transpose is the usual column-vector form.
         M = np.linalg.inv(root_world) @ np.array(xcache.GetLocalToWorldTransform(prim)).T
         r.near("usd.frame_position", name, poses[name][:3, 3], M[:3, 3], 1e-5)
@@ -155,9 +181,11 @@ def check_usd(usd_path, urdf_text, job):
             continue
         r.check("usd.joint_type", j.name, prim.IsA(kinds[j.type]), j.type, str(prim.GetTypeName()))
         jo = UsdPhysics.Joint(prim)
-        b0 = [t.name for t in jo.GetBody0Rel().GetTargets()]
-        b1 = [t.name for t in jo.GetBody1Rel().GetTargets()]
-        r.check("usd.joint_bodies", j.name, b0 == [j.parent] and b1 == [j.child], [j.parent, j.child], [b0, b1])
+        # The bodies must be the very prims the link checks used, not just prims with the right names.
+        b0 = [str(t) for t in jo.GetBody0Rel().GetTargets()]
+        b1 = [str(t) for t in jo.GetBody1Rel().GetTargets()]
+        want = [str(link_paths.get(j.parent, j.parent)), str(link_paths.get(j.child, j.child))]
+        r.check("usd.joint_bodies", j.name, b0 == want[:1] and b1 == want[1:], want, [b0, b1])
         if j.type in ("revolute", "prismatic"):
             api = UsdPhysics.RevoluteJoint(prim) if j.type == "revolute" else UsdPhysics.PrismaticJoint(prim)
             scale = 180.0 / math.pi if j.type == "revolute" else 1.0

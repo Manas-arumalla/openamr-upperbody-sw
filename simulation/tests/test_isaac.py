@@ -83,7 +83,10 @@ MINI_JOB = {"drives": {"j1": {"type": "angular", "stiffness": 70 * math.pi / 180
             "expansion_sha256": "0" * 64}
 
 
-def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, stamp="job", scene=True):
+def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, stamp="job", scene=True, duplicate=None):
+    """duplicate: None; "untargeted" adds a second prim named base, as the importer's payload does for the root link,
+    that no joint targets; "targeted" makes j1 target it instead of the real one; "both" adds a joint that targets it
+    while j1 still targets the real one."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
     stage = Usd.Stage.CreateNew(str(path))
     root = UsdGeom.Xform.Define(stage, "/mini")
@@ -125,6 +128,14 @@ def write_mini_usd(path, with_mimic=True, stiffness_scale=1.0, mass_scale=1.0, s
             p.CreateRelationship("physxMimicJoint:rotX:referenceJoint").SetTargets(["/mini/joints/f1"])
             p.CreateAttribute("physxMimicJoint:rotX:gearing", Sdf.ValueTypeNames.Float).Set(-1.0)
             p.CreateAttribute("physxMimicJoint:rotX:offset", Sdf.ValueTypeNames.Float).Set(0.0)
+    if duplicate is not None:
+        UsdGeom.Xform.Define(stage, "/mini/base/base")
+        if duplicate == "targeted":
+            UsdPhysics.Joint(stage.GetPrimAtPath("/mini/joints/j1")).GetBody0Rel().SetTargets(["/mini/base/base"])
+        elif duplicate == "both":
+            extra = UsdPhysics.FixedJoint.Define(stage, "/mini/joints/extra")
+            extra.CreateBody0Rel().SetTargets(["/mini/base/base"])
+            extra.CreateBody1Rel().SetTargets(["/mini/base"])
     stage.GetRootLayer().Save()
     return path
 
@@ -144,6 +155,24 @@ def test_usd_checker_passes_a_correct_usd(tmp_path):
 def test_usd_checker_finds_errors(tmp_path, kwargs, parameter):
     rep = isaac.check_usd(write_mini_usd(tmp_path / "bad.usda", **kwargs), MINI, MINI_JOB)
     assert any(f["parameter"] == parameter for f in rep.failures), rep.failures
+
+
+def test_a_duplicate_link_prim_is_resolved_by_the_joints_that_target_it(tmp_path):
+    rep = isaac.check_usd(write_mini_usd(tmp_path / "dup.usda", duplicate="untargeted"), MINI, MINI_JOB)
+    assert not rep.failures, rep.failures
+    assert rep.checks == isaac.check_usd(write_mini_usd(tmp_path / "ok.usda"), MINI, MINI_JOB).checks
+
+
+@pytest.mark.parametrize("duplicate,parameters", [
+    # j1 targets the empty duplicate: the link resolves to it, and its missing mass fails.
+    ("targeted", {"usd.mass"}),
+    # Both prims are targeted: no single prim is the link.
+    ("both", {"usd.link"}),
+])
+def test_a_duplicate_link_prim_is_not_hidden(tmp_path, duplicate, parameters):
+    rep = isaac.check_usd(write_mini_usd(tmp_path / "dup.usda", duplicate=duplicate), MINI, MINI_JOB)
+    failed = {f["parameter"] for f in rep.failures}
+    assert parameters <= failed, rep.failures
 
 
 def test_the_importers_raw_output_fails_the_check(tmp_path):

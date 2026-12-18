@@ -5,6 +5,21 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Fixed (18 Dec 2026; Isaac Sim USD import, #180 and #181)
+
+- `isaac_generate_usd.py` defines the physics scene from the job (`/physicsScene`, the job's gravity and 1500 steps per
+  second) when the stage has none. Isaac Sim 5.1's URDF importer writes the robot as an asset with no physics scene, so the
+  first GPU run stopped with "expected one physics scene, found 0" (#180). More than one scene is still an error. The scene
+  and the expansion stamp come from the new `openamr_sim/usd_scene.py`, which needs only pxr.
+- `isaac_generate_usd.py` exits 1 for any result other than "written". `SimulationApp.close()` had ended the process with
+  0 on every failure (#181); a failure now leaves before it. Test: an Isaac stand-in whose `close()` exits 0; the script at
+  `a2426e0` exits 0 with it on a failed import, this one exits 1.
+- `check_usd.py` also requires the expansion stamp in the USD's root layer (`usd.expansion_stamp`), so the importer's raw
+  output, or a USD of another expansion, cannot pass.
+- `docs/simulators.md` and the script's usage: the output folder must be writable for the image's user (uid 1234), and
+  the repository is mounted at its own path, because the job's URDF names the meshes by absolute path (both seen in #180).
+- Not run on a GPU here. Tests: 7 new in `test_isaac.py`; `simulation/tests` 182 passed, 2 xfailed.
+
 ### Fixed (16 Dec 2026; Baseline 1 retreat, rc.2 R1)
 
 - The forward stage of the retreat is a FollowPath goal to controller_server: a straight 0.30 m path in the odom frame

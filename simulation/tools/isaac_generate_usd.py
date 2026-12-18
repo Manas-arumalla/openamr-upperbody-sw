@@ -5,17 +5,23 @@ The job comes from simulation/tools/generate.py --isaac (no GPU needed): the URD
 and isaac_job.json with the importer settings and drive values of engine_overrides.yaml.
 
   # on a GPU machine, from the repository root, with the job in build/sim/bp000/isaac (see docs/simulators.md)
-  docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":/work -w /work --entrypoint /isaac-sim/python.sh \
+  chmod a+rwx build/sim/bp000/isaac   # the image runs as uid 1234
+  docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":"$PWD" -w "$PWD" --entrypoint /isaac-sim/python.sh \
       nvcr.io/nvidia/isaac-sim:5.1.0 simulation/tools/isaac_generate_usd.py --job build/sim/bp000/isaac/isaac_job.json
 
-Writes the USD next to the job and isaac_import_log.json. The USD is a build product: never commit it and never edit it.
+The repository is mounted at its own path: the URDF names the meshes by absolute path (#180).
+Writes the USD next to the job and isaac_import_log.json, and exits 1 unless the result is "written" (#181).
+The USD is a build product: never commit it and never edit it.
 Then run simulation/tools/check_usd.py on it (no GPU needed).
 """
 import argparse
 import json
-import math
+import os
 import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from openamr_sim import usd_scene  # noqa: E402  (pxr only)
 
 
 def main():
@@ -33,7 +39,7 @@ def main():
     try:
         import omni.kit.app
         import omni.kit.commands
-        from pxr import PhysxSchema, Sdf, Usd, UsdPhysics
+        from pxr import PhysxSchema, Usd, UsdPhysics
 
         version = omni.kit.app.get_app().get_build_version()
         log["isaac_sim_build"] = version
@@ -76,24 +82,24 @@ def main():
         for name, value in job["armature"].items():
             api = PhysxSchema.PhysxJointAPI.Apply(joints[name])
             api.CreateArmatureAttr(value)
-        scenes = [p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene)]
-        if len(scenes) != 1:
-            raise RuntimeError(f"expected one physics scene, found {len(scenes)}")
-        scene = PhysxSchema.PhysxSceneAPI.Apply(scenes[0])
-        scene.CreateTimeStepsPerSecondAttr(job["physics"]["time_steps_per_second"])
-        g = job["physics"]["gravity"]
-        UsdPhysics.Scene(scenes[0]).CreateGravityMagnitudeAttr(math.sqrt(sum(x * x for x in g)))
-        stage.GetRootLayer().customLayerData = {"openamrobot_expansion_sha256": job["expansion_sha256"],
-                                               "generated_by": "simulation/tools/isaac_generate_usd.py"}
+        # Isaac Sim 5.x's importer writes no physics scene on the robot asset (#180): define it from the job if there is none.
+        scene, created = usd_scene.ensure_physics_scene(stage, job["physics"])
+        log["physics_scene"] = {"path": str(scene.GetPath()), "defined_by_this_script": created}
+        usd_scene.stamp(stage, job["expansion_sha256"], "simulation/tools/isaac_generate_usd.py")
         stage.Save()
         log["usd"] = str(usd_path)
         log["result"] = "written"
     except Exception as err:  # noqa: BLE001  (the log records any failure)
         log["result"] = f"FAIL: {err}"
-    finally:
-        (out / "isaac_import_log.json").write_text(json.dumps(log, indent=1) + "\n")
-        app.close()
-    return 0 if log.get("result") == "written" else 1
+    rc = 0 if log.get("result") == "written" else 1
+    (out / "isaac_import_log.json").write_text(json.dumps(log, indent=1) + "\n")
+    print(f"isaac_generate_usd: {log.get('result')}", flush=True)
+    if rc:
+        # SimulationApp.close() ended the process with exit 0 on every failure of the first GPU run (#181), so a failure leaves
+        # before it. The USD, if any, is not a result; the log says why.
+        os._exit(rc)
+    app.close()
+    return rc
 
 
 if __name__ == "__main__":

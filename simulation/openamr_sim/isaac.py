@@ -15,6 +15,7 @@ import re
 
 import numpy as np
 
+from . import usd_scene
 from .mjcf import OVERRIDES, PROFILE, load_yaml, subtree_mass
 from .parity import Report, rotation_angle, tolerances
 from .urdf_model import URDF
@@ -187,6 +188,8 @@ def check_usd(usd_path, urdf_text, job):
                             job["mimic"][j.name]["joint"], [t.name for t in ref])
                     gearing = prim.GetAttribute(f"physxMimicJoint:{inst[0]}:gearing").Get()
                     r.near("usd.mimic_gearing", j.name, -job["mimic"][j.name]["multiplier"], gearing if gearing is not None else float("nan"), 1e-6)
+    stamp = dict(stage.GetRootLayer().customLayerData or {}).get(usd_scene.STAMP_KEY)
+    r.check("usd.expansion_stamp", "root layer", stamp == job["expansion_sha256"], job["expansion_sha256"], stamp)
     scenes = [p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene)]
     r.check("usd.physics_scene", "scene", len(scenes) == 1, 1, len(scenes))
     if len(scenes) == 1:

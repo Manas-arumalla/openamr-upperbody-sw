@@ -361,18 +361,25 @@ source /opt/ros/jazzy/setup.bash
 ```
 
 ```bash
-docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":/work -w /work --entrypoint /isaac-sim/python.sh nvcr.io/nvidia/isaac-sim:5.1.0 simulation/tools/isaac_generate_usd.py --job build/sim/bp000/isaac/isaac_job.json
+chmod a+rwx build/sim/bp000/isaac   # the image runs as uid 1234 and writes the USD next to the job
+```
+
+```bash
+docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":"$PWD" -w "$PWD" --entrypoint /isaac-sim/python.sh nvcr.io/nvidia/isaac-sim:5.1.0 simulation/tools/isaac_generate_usd.py --job build/sim/bp000/isaac/isaac_job.json
 ```
 
 ```bash
 .venv/bin/python simulation/tools/check_usd.py --job build/sim/bp000/isaac/isaac_job.json --platform-sw <pin checkout> --openarm-description <pin checkout> --json build/sim/bp000/isaac/check_usd.json
 ```
 
-The importer URDF uses absolute mesh paths under the checkouts, so the container must see them at the same paths (keep the checkouts
-inside the repository directory, or mount them at the same path). `isaac_generate_usd.py` sets every importer setting of the job and
+The importer URDF uses absolute mesh paths under the checkouts, so the container must see them at the same paths: mount the
+repository at its own path (`-v "$PWD":"$PWD"`, not `/work`), and keep the checkouts inside it or mount them at their paths too
+(both seen on the first GPU run, #180). The script exits 1 on any result other than "written" (#181) and writes
+`isaac_import_log.json` either way. `isaac_generate_usd.py` sets every importer setting of the job and
 stops if the installed importer lacks one of `merge_fixed_joints`, `fix_base`, `import_inertia_tensor`, `self_collision`,
-`parse_mimic`. It then writes drives (angular stiffness and damping per degree, as USD physics defines them), armature and 1500
-physics steps per second, and records the expansion hash in the USD layer. `check_usd.py` re-expands from the pins, checks the job
+`parse_mimic`. It then writes drives (angular stiffness and damping per degree, as USD physics defines them) and armature, defines the
+physics scene with 1500 steps per second and the job's gravity (Isaac Sim 5.1's importer writes none on the robot asset, #180;
+more than one is an error), and records the expansion hash in the USD layer, which `check_usd.py` requires. `check_usd.py` re-expands from the pins, checks the job
 belongs to that expansion, and compares links, frames, masses, CoM, inertias, joints, limits, drives, armature, mimic and the scene.
 For CI, set the repository variable `ISAAC_GPU_RUNNER` to a GPU runner label; the `isaac` job then runs there.
 

@@ -10,7 +10,7 @@ and isaac_job.json with the importer settings and drive values of engine_overrid
       nvcr.io/nvidia/isaac-sim:5.1.0 simulation/tools/isaac_generate_usd.py --job build/sim/bp000/isaac/isaac_job.json
 
 The repository is mounted at its own path: the URDF names the meshes by absolute path (#180).
-Writes the USD next to the job and isaac_import_log.json, and exits 1 unless the result is "written" (#181).
+Writes the USD next to the job and isaac_import_log.json, and exits 1 unless the result is "written" and the log is written (#181).
 The USD is a build product: never commit it and never edit it.
 Then run simulation/tools/check_usd.py on it (no GPU needed).
 """
@@ -19,6 +19,7 @@ import json
 import os
 import pathlib
 import sys
+import traceback
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from openamr_sim import usd_scene  # noqa: E402  (pxr only)
@@ -92,7 +93,12 @@ def main():
     except Exception as err:  # noqa: BLE001  (the log records any failure)
         log["result"] = f"FAIL: {err}"
     rc = 0 if log.get("result") == "written" else 1
-    (out / "isaac_import_log.json").write_text(json.dumps(log, indent=1) + "\n")
+    try:
+        (out / "isaac_import_log.json").write_text(json.dumps(log, indent=1) + "\n")
+    except OSError as err:
+        # A job folder the container cannot write (#181): the run has no log, so it is not a result; say why on stderr.
+        rc = 1
+        print(f"isaac_generate_usd: isaac_import_log.json not written ({err}); result: {log.get('result')}", file=sys.stderr, flush=True)
     print(f"isaac_generate_usd: {log.get('result')}", flush=True)
     if rc:
         # SimulationApp.close() ended the process with exit 0 on every failure of the first GPU run (#181), so a failure leaves
@@ -103,4 +109,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:  # noqa: BLE001  Kit's shutdown turns an uncaught exception into exit 0 (#181): leave with 1 first.
+        traceback.print_exc()
+        sys.stderr.flush()
+        os._exit(1)

@@ -379,7 +379,8 @@ docker run --rm --gpus all -e ACCEPT_EULA=Y -e PRIVACY_CONSENT=Y -v "$PWD":"$PWD
 The importer URDF uses absolute mesh paths under the checkouts, so the container must see them at the same paths: mount the
 repository at its own path (`-v "$PWD":"$PWD"`, not `/work`), and keep the checkouts inside it or mount them at their paths too
 (both seen on the first GPU run, #180). The script exits 1 on any result other than "written" (#181) and writes
-`isaac_import_log.json` either way. `isaac_generate_usd.py` sets every importer setting of the job and
+`isaac_import_log.json` either way. If that log cannot be written (a job folder the container cannot write, which is why the
+`chmod a+rwx` step is there), or any other error escapes, it also exits 1, and the result goes to stderr. `isaac_generate_usd.py` sets every importer setting of the job and
 stops if the installed importer lacks one of `merge_fixed_joints`, `fix_base`, `import_inertia_tensor`, `self_collision`,
 `parse_mimic`. It then writes drives (angular stiffness and damping per degree, as USD physics defines them) and armature, defines the
 physics scene with 1500 steps per second and the job's gravity (Isaac Sim 5.1's importer writes none on the robot asset, #180;

@@ -253,8 +253,10 @@ def test_physics_scene_reused_when_present_and_refused_when_two():
         usd_scene.ensure_physics_scene(_stage_with_scenes(2), MINI_JOB["physics"])
 
 
-FAKE_ISAAC = {  # stand-ins for the Isaac Sim modules: SimulationApp.close() ends the process with 0, as seen in #181
-    "isaacsim/__init__.py": "import os\nclass SimulationApp:\n    def __init__(self, cfg): pass\n    def close(self): os._exit(0)\n",
+FAKE_ISAAC = {  # stand-ins for the Isaac Sim modules: SimulationApp.close() ends the process with 0, as seen in #181, and so does
+    # Kit's shutdown after an uncaught exception (the read-only job folder of the exact-candidate run, #181)
+    "isaacsim/__init__.py": ("import atexit, os\nclass SimulationApp:\n    def __init__(self, cfg): atexit.register(os._exit, 0)\n"
+                             "    def close(self): os._exit(0)\n"),
     "omni/__init__.py": "",
     "omni/kit/__init__.py": "",
     "omni/kit/app.py": "def get_app():\n    raise RuntimeError('stand-in: no Isaac Sim here')\n",
@@ -286,3 +288,39 @@ def test_a_failed_import_exits_nonzero_although_close_exits_zero(tmp_path):
     log = json.loads((job_dir / "isaac_import_log.json").read_text())
     assert log["result"].startswith("FAIL"), log
     assert run.returncode == 1, (run.returncode, run.stdout, run.stderr)
+
+
+def _run_generate(tmp_path, job, log_blocked=False):
+    fake = _fake_isaac(tmp_path)
+    env = {"PYTHONPATH": str(fake), "PATH": "/usr/bin:/bin"}
+    job_dir = tmp_path / "job"
+    job_dir.mkdir()
+    (job_dir / "isaac_job.json").write_text(json.dumps(job))
+    if log_blocked:  # the log write raises, as in a read-only job folder, also for root
+        (job_dir / "isaac_import_log.json").mkdir()
+    run = subprocess.run([sys.executable, str(TOOLS / "isaac_generate_usd.py"), "--job", str(job_dir / "isaac_job.json")],
+                         env=env, capture_output=True, text=True)
+    return run, job_dir
+
+
+def test_the_stand_in_exits_zero_after_an_uncaught_exception(tmp_path):
+    """Control for the two tests below: like Kit, the stand-in turns an uncaught exception into exit 0."""
+    env = {"PYTHONPATH": str(_fake_isaac(tmp_path)), "PATH": "/usr/bin:/bin"}
+    run = subprocess.run([sys.executable, "-c", "import isaacsim; isaacsim.SimulationApp({}); raise RuntimeError('x')"],
+                         env=env, capture_output=True, text=True)
+    assert run.returncode == 0 and "RuntimeError" in run.stderr, (run.returncode, run.stderr)
+
+
+def test_a_failed_import_exits_nonzero_when_the_log_cannot_be_written(tmp_path):
+    """#181, exact-candidate run: with a read-only job folder the log write raised before the exit and Kit exited 0."""
+    run, job_dir = _run_generate(tmp_path, {"expansion_sha256": "0" * 64}, log_blocked=True)
+    assert (job_dir / "isaac_import_log.json").is_dir()
+    assert run.returncode == 1, (run.returncode, run.stdout, run.stderr)
+    assert "isaac_import_log.json not written" in run.stderr and "FAIL" in run.stderr, run.stderr
+
+
+def test_any_uncaught_error_after_the_app_starts_exits_nonzero(tmp_path):
+    """A job without expansion_sha256 fails before the import's own error handling; that too must not exit 0."""
+    run, _ = _run_generate(tmp_path, {})
+    assert run.returncode == 1, (run.returncode, run.stdout, run.stderr)
+    assert "KeyError" in run.stderr, run.stderr

@@ -14,6 +14,10 @@ All notable changes to this repository. Evidence for the description is static a
 - `isaac_generate_usd.py` exits 1 for any result other than "written". `SimulationApp.close()` had ended the process with
   0 on every failure (#181); a failure now leaves before it. Test: an Isaac stand-in whose `close()` exits 0; the script at
   `a2426e0` exits 0 with it on a failed import, this one exits 1.
+- `isaac_generate_usd.py` also exits 1 when `isaac_import_log.json` cannot be written, and on any other error that escapes
+  `main()`. In the exact-candidate GPU run a read-only job folder made the log write raise before the exit, and Kit's
+  shutdown turned that into exit 0 (#181). The Isaac stand-in in the tests now exits 0 after an uncaught exception, as Kit
+  does (with a control); a blocked log write and a job without its hash each exit 1, and both exit 0 with the previous script.
 - `check_usd` identifies a link prim by the joints that target it when several prims carry the link's name. Isaac Sim
   5.1's payload repeats the root link one level down (`/openamrobot/base_footprint/base_footprint`), which failed
   `usd.link` although nothing in the model differs (#180). Exactly one of the same-named prims must be a joint's
